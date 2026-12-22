@@ -61,8 +61,6 @@
     externalInterface = "ens5";
   };
   environment.systemPackages = [
-    pkgs.uv
-    pkgs.python313
     (pkgs.writeShellApplication {
       name = "wg-peer";
       runtimeInputs = with pkgs; [
@@ -88,16 +86,6 @@
 
       handle @api {
         @authorized expression `size({env.API_KEY}) == 64 && {header.X-Api-Key} == {env.API_KEY}`
-
-        handle @authorized {
-          handle /api/mcp/test {
-            rewrite * /mcp
-            reverse_proxy 127.0.0.1:18999 {
-              header_up Host {upstream_hostport}
-              header_up -X-API-Key
-            }
-          }
-        }
       }
 
       handle {
@@ -106,15 +94,6 @@
       }
     '';
   };
-
-  environment.etc."uv/uv.toml".text = ''
-    python-preference = "only-system"
-    python-downloads = "never"
-
-    [[index]]
-    url = "https://mirrors.aliyun.com/pypi/simple/"
-    default = true
-  '';
 
   users.users.share = {
     isNormalUser = true;
