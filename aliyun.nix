@@ -79,7 +79,7 @@
 
   services.caddy = {
     enable = true;
-    environmentFile = "/var/lib/api.env";
+    environmentFile = "/var/lib/caddy/api.env";
 
     virtualHosts."dsoleaf.top".extraConfig = ''
       @api path /api /api/*
