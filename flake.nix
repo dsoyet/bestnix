@@ -9,7 +9,7 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    personalPkgs.url = "git+https://github.com/dsoyet/nixpkgs?ref=main&shallow=1";
+    personalPkgs.url = "github:dsoyet/nixpkgs";
   };
 
   outputs = { nixpkgs, disko, personalPkgs, ... }: {
