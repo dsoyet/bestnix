@@ -1,13 +1,7 @@
 { config, lib, pkgs, ... }:
 
 {
-  nixpkgs.config.allowUnfreePredicate = pkg:
-    builtins.elem (lib.getName pkg) [
-      "tqsdk-ctpse"
-      "tqsdk-sm"
-      "ib-gateway"
-      "ibapi"
-    ];
+  nixpkgs.config.allowUnfree = true;
 
   system.services.bestmcp = {
       process.argv = [
