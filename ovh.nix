@@ -1,8 +1,11 @@
-{ modulesPath, ... }:
+{ lib, pkgs, modulesPath, personalPkgs, ... }:
 
 {
   imports = [ (modulesPath + "/profiles/qemu-guest.nix") ];
-  nixpkgs.overlays = [ (import ./overlay.nix) ];
+  nixpkgs.overlays = [
+    (import ./overlay.nix)
+    personalPkgs.overlays.default
+  ];
 
   nixpkgs.hostPlatform = "x86_64-linux";
 
@@ -37,6 +40,24 @@
 
   networking.hostName = "ovh";
   networking.useNetworkd = true;
+  nixpkgs.config.allowUnfreePredicate = pkg: lib.getName pkg == "ib-gateway";
+  system.services.ib-gateway = {
+    process.argv = [
+      (lib.getExe pkgs.ib-gateway-launcher)
+    ];
+
+    systemd.service.serviceConfig = {
+      DynamicUser = true;
+      StateDirectory = "ib";
+      RuntimeDirectory = "ib";
+      StateDirectoryMode = "0700";
+      RuntimeDirectoryMode = "0700";
+      LoadCredential = "gateway.toml:/etc/ib/gateway.toml";
+      KillMode = "mixed";
+      Restart = "no";
+      LimitCORE = 0;
+    };
+  };
 
   users.users.share = {
     isNormalUser = true;
