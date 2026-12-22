@@ -1,5 +1,10 @@
 final: prev: {
+  bridge = final.callPackage ./pkgs/bridge.nix { };
+
   pythonPackagesExtensions = prev.pythonPackagesExtensions ++ [
+    (pyFinal: pyPrev: final.lib.optionalAttrs pyPrev.python.isPy313 {
+      bridge = pyFinal.toPythonModule final.bridge;
+    })
     (pyFinal: pyPrev: {
       ta-lib = pyFinal.callPackage ./pkgs/ta-lib.nix {
         ta-lib-c = final.ta-lib;
