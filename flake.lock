@@ -39,10 +39,26 @@
         "url": "https://github.com/NixOS/nixpkgs"
       }
     },
+    "personalPkgs": {
+      "locked": {
+        "lastModified": 1797975784,
+        "narHash": "sha256-0WF98jDltulVIHwFr0fKn3M/Td8Z3DZwJoz1Tzp32/g=",
+        "owner": "dsoyet",
+        "repo": "nixpkgs",
+        "rev": "2bf4292af2d2255b28790418bd335066fae319c3",
+        "type": "github"
+      },
+      "original": {
+        "owner": "dsoyet",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
     "root": {
       "inputs": {
         "disko": "disko",
-        "nixpkgs": "nixpkgs"
+        "nixpkgs": "nixpkgs",
+        "personalPkgs": "personalPkgs"
       }
     }
   },
