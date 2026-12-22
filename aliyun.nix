@@ -1,7 +1,10 @@
 { lib, pkgs, modulesPath, ... }:
 
 {
-  imports = [ (modulesPath + "/profiles/qemu-guest.nix") ];
+  imports = [
+    ./common.nix
+    (modulesPath + "/profiles/qemu-guest.nix")
+  ];
   nixpkgs.overlays = [ (import ./overlay.nix) ];
 
   nixpkgs.hostPlatform = "x86_64-linux";
@@ -78,60 +81,10 @@
     })
   ];
 
-  nixpkgs.config.allowUnfreePredicate = pkg:
-    builtins.elem (lib.getName pkg) [
-      "tqsdk-ctpse"
-      "tqsdk-sm"
-    ];
-
-  system.services.bestmcp = {
-      process.argv = [
-        (lib.getExe pkgs.bestmcp)
-        "serve"
-        "--config"
-        "/run/credentials/bestmcp.service/config.toml"
-      ];
-
-      systemd.service = {
-        environment.HOME = "/var/lib/bestmcp";
-
-        serviceConfig = {
-          DynamicUser = true;
-          StateDirectory = "bestmcp";
-          WorkingDirectory = "/var/lib/bestmcp";
-          LoadCredential = "config.toml:/etc/bestmcp/config.toml";
-          Restart = "on-failure";
-        };
-      };
-  };
-
-  services.caddy = {
-    enable = true;
-    environmentFile = "/var/lib/caddy/api.env";
-
-    virtualHosts."dsoleaf.top".extraConfig = ''
-      @api path /api /api/*
-
-      handle @api {
-        @authorized expression `size({env.API_KEY}) == 64 && {header.X-Api-Key} == {env.API_KEY}`
-
-        handle @authorized {
-          handle /api/mcp/bestmcp {
-            rewrite * /mcp
-            reverse_proxy 127.0.0.1:8000 {
-              header_up Host {upstream_hostport}
-              header_up -X-Api-Key
-            }
-          }
-        }
-      }
-
-      handle {
-        root * ${pkgs.writeTextDir "index.html" (builtins.readFile ./index.html)}
-        file_server
-      }
-    '';
-  };
+  services.caddy.virtualHosts."dsoleaf.top".extraConfig = ''
+    root * ${pkgs.writeTextDir "index.html" (builtins.readFile ./index.html)}
+    file_server
+  '';
 
   users.users.share = {
     isNormalUser = true;

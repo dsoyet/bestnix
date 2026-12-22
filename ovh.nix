@@ -1,7 +1,10 @@
 { lib, pkgs, modulesPath, personalPkgs, ... }:
 
 {
-  imports = [ (modulesPath + "/profiles/qemu-guest.nix") ];
+  imports = [
+    ./common.nix
+    (modulesPath + "/profiles/qemu-guest.nix")
+  ];
   nixpkgs.overlays = [
     (import ./overlay.nix)
     personalPkgs.overlays.default
@@ -58,6 +61,7 @@
       LimitCORE = 0;
     };
   };
+  networking.firewall.allowedTCPPorts = [ 80 443 ];
 
   users.users.share = {
     isNormalUser = true;
