@@ -81,10 +81,29 @@
 
   services.caddy = {
     enable = true;
+    environmentFile = "/var/lib/api.env";
 
     virtualHosts."dsoleaf.top".extraConfig = ''
-      root * ${pkgs.writeTextDir "index.html" (builtins.readFile ./index.html)}
-      file_server
+      @api path /api /api/*
+
+      handle @api {
+        @authorized expression `size({env.API_KEY}) == 64 && {header.X-Api-Key} == {env.API_KEY}`
+
+        handle @authorized {
+          handle /api/mcp/test {
+            rewrite * /mcp
+            reverse_proxy 127.0.0.1:18999 {
+              header_up Host {upstream_hostport}
+              header_up -X-API-Key
+            }
+          }
+        }
+      }
+
+      handle {
+        root * ${pkgs.writeTextDir "index.html" (builtins.readFile ./index.html)}
+        file_server
+      }
     '';
   };
 
