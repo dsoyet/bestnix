@@ -77,31 +77,13 @@
     })
   ];
 
-  services.pomerium = {
+  services.caddy = {
     enable = true;
 
-    settings = {
-      address = ":443";
-      http_redirect_addr = ":80";
-
-      autocert = true;
-      autocert_dir = "/var/lib/pomerium/autocert";
-
-      routes = [
-        {
-          from = "https://dsoleaf.top";
-          path = "/";
-          allow_public_unauthenticated_access = true;
-
-          response = {
-            status = 200;
-            body = builtins.readFile ./index.html;
-          };
-
-          set_response_headers."Content-Type" = "text/html; charset=utf-8";
-        }
-      ];
-    };
+    virtualHosts."dsoleaf.top".extraConfig = ''
+      root * ${pkgs.writeTextDir "index.html" (builtins.readFile ./index.html)}
+      file_server
+    '';
   };
 
   users.users.share = {
