@@ -2,6 +2,7 @@
 
 {
   imports = [ (modulesPath + "/profiles/qemu-guest.nix") ];
+  nixpkgs.overlays = [ (import ./overlay.nix) ];
 
   nixpkgs.hostPlatform = "x86_64-linux";
 
