@@ -18,8 +18,8 @@ py.buildPythonApplication {
   src = fetchFromGitHub {
     owner = "dsoyet";
     repo = "bridge";
-    rev = "4899dae5da3e1ea3ca0fac102a6763ff937d603c";
-    hash = "sha256-wZPksk2hnq/H3THW+zK96RA2X39QyD72b2YjjDpXmpE=";
+    rev = "ad59ca753e8c793e28634f5bdfdf233f675f0fed";
+    hash = "sha256-3wOuoundILmeGpa2zN2VWNDVZacG9AXQXRKkYXrRDi4=";
   };
 
   build-system = [ py.hatchling ];
@@ -43,8 +43,9 @@ py.buildPythonApplication {
     "bridge.service"
   ] ++ lib.optionals withIB [ "vnpy_ib" "ibapi" ]
     ++ lib.optionals withBinance [
-      "bridge.binance_portfolio"
-      "vnpy_binance"
+      "vnpy_binance.portfolio_gateway"
+      "vnpy_binance.spot_gateway"
+      "bridge.portfolio"
       "vnpy_rest"
       "vnpy_websocket"
     ];

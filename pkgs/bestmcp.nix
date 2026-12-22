@@ -14,8 +14,8 @@ py.buildPythonApplication {
   src = fetchFromGitHub {
     owner = "dsoyet";
     repo = "bestmcp";
-    rev = "5dd9266e9e0eab1e9e29e6425d1bd3610f51d362";
-    hash = "sha256-PoZwSAzPkfIL3AOqPMufzit9aRU5NZNwQqGbs24QaiY=";
+    rev = "34579c531f085d3fd936ad29b5f1228aff90cb46";
+    hash = "sha256-K51WIUIcKVTN/MsV5CiXTzun3JHAcfJ46xa96xyHD/4=";
   };
 
   build-system = [ py.hatchling ];
