@@ -45,7 +45,7 @@ field() {
 ip_in_use() {
     local ip="$1/32" file live
     for file in "$PEER_DIR"/*.conf; do
-        field "$file" AllowedIPs | tr ', ' '\n\n' | grep -Fxq "$ip" && return 0
+        field "$file" AllowedIPs | tr ', ' '\n' | grep -Fxq "$ip" && return 0
     done
     live=$(wg show "$IFACE" allowed-ips) || die "cannot read live peers"
     printf '%s\n' "$live" |
