@@ -153,6 +153,7 @@
   };
 
   nix.settings = {
+    trusted-users = [ "root" "share" ];
     substituters = [
       "https://mirror.sjtu.edu.cn/nix-channels/store?priority=10"
       "https://mirrors.cernet.edu.cn/nix-channels/store?priority=20"
