@@ -1,4 +1,5 @@
 final: prev: {
+  bestmcp = final.callPackage ./pkgs/bestmcp.nix { };
   bridge = final.callPackage ./pkgs/bridge.nix { };
 
   pythonPackagesExtensions = prev.pythonPackagesExtensions ++ [

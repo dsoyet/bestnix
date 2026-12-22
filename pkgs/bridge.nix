@@ -18,15 +18,9 @@ py.buildPythonApplication {
   src = fetchFromGitHub {
     owner = "dsoyet";
     repo = "bridge";
-    rev = "3152ed1bffbcfd5a9ef97970dff7b2446587e05e";
-    hash = "sha256-MvrRL4O6pmMitRIXS8ZvkCl0gMeuNxfMEL58d7wMraw=";
+    rev = "4899dae5da3e1ea3ca0fac102a6763ff937d603c";
+    hash = "sha256-wZPksk2hnq/H3THW+zK96RA2X39QyD72b2YjjDpXmpE=";
   };
-
-  # The pinned filelock 4.2.4 supports Bridge's FileLock and Timeout API.
-  postPatch = ''
-    substituteInPlace pyproject.toml \
-      --replace-fail 'filelock>=3.20,<4' 'filelock>=3.20,<5'
-  '';
 
   build-system = [ py.hatchling ];
   nativeBuildInputs = [ writableTmpDirAsHomeHook ];
