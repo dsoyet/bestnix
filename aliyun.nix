@@ -60,6 +60,22 @@
     internalInterfaces = [ "wg0" ];
     externalInterface = "ens5";
   };
+  environment.systemPackages = [
+    (pkgs.writeShellApplication {
+      name = "wg-peer";
+      runtimeInputs = with pkgs; [
+        wireguard-tools
+        systemd
+        coreutils
+        gnugrep
+        gnused
+        gawk
+        util-linux
+        qrencode
+      ];
+      text = builtins.readFile ./wg-peer.sh;
+    })
+  ];
 
   users.users.share = {
     isNormalUser = true;
