@@ -86,6 +86,15 @@
     '';
   };
 
+  environment.etc."uv/uv.toml".text = ''
+    python-preference = "only-system"
+    python-downloads = "never"
+
+    [[index]]
+    url = "https://mirrors.aliyun.com/pypi/simple/"
+    default = true
+  '';
+
   users.users.share = {
     isNormalUser = true;
     extraGroups = [ "wheel" ];
