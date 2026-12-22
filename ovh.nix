@@ -1,5 +1,11 @@
 { lib, pkgs, modulesPath, personalPkgs, ... }:
 
+let
+  bridge = pkgs.bridge.override {
+    withIB = true;
+    withBinance = true;
+  };
+in
 {
   imports = [
     ./common.nix
@@ -43,6 +49,30 @@
 
   networking.hostName = "ovh";
   networking.useNetworkd = true;
+  environment.systemPackages = [ bridge ];
+
+  system.services.bridge = {
+    process.argv = [
+      (lib.getExe bridge)
+      "--config"
+      "/run/credentials/bridge.service/config.toml"
+      "serve"
+    ];
+
+    systemd.service = {
+      environment.HOME = "/var/lib/bridge";
+
+      serviceConfig = {
+        DynamicUser = true;
+        StateDirectory = "bridge";
+        StateDirectoryMode = "0700";
+        WorkingDirectory = "/var/lib/bridge";
+        LoadCredential = "config.toml:/etc/bridge/config.toml";
+        Restart = "on-failure";
+      };
+    };
+  };
+
   system.services.ib-gateway = {
     process.argv = [
       (lib.getExe pkgs.ib-gateway-launcher)
