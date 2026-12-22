@@ -1,6 +1,9 @@
 final: prev: {
   bestmcp = final.callPackage ./pkgs/bestmcp.nix { };
   bridge = final.callPackage ./pkgs/bridge.nix { };
+  ib-gateway = final.callPackage ./pkgs/ib-gateway.nix { };
+  ibc = final.callPackage ./pkgs/ibc.nix { };
+  ib-gateway-launcher = final.callPackage ./pkgs/ib-gateway-launcher.nix { };
 
   pythonPackagesExtensions = prev.pythonPackagesExtensions ++ [
     (pyFinal: pyPrev: final.lib.optionalAttrs pyPrev.python.isPy313 {
