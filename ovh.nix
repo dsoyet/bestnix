@@ -43,7 +43,6 @@
 
   networking.hostName = "ovh";
   networking.useNetworkd = true;
-  nixpkgs.config.allowUnfreePredicate = pkg: lib.getName pkg == "ib-gateway";
   system.services.ib-gateway = {
     process.argv = [
       (lib.getExe pkgs.ib-gateway-launcher)

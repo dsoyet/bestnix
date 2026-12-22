@@ -5,6 +5,8 @@
     builtins.elem (lib.getName pkg) [
       "tqsdk-ctpse"
       "tqsdk-sm"
+      "ib-gateway"
+      "ibapi"
     ];
 
   system.services.bestmcp = {
