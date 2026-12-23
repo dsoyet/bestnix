@@ -1,8 +1,9 @@
 {
   lib,
   buildPythonPackage,
-  fetchPypi,
+  fetchFromGitHub,
   hatchling,
+  pytestCheckHook,
   writableTmpDirAsHomeHook,
   vnpy,
   ibapi,
@@ -10,15 +11,16 @@
   tzlocal,
 }:
 
-buildPythonPackage (finalAttrs: {
+buildPythonPackage {
   pname = "vnpy-ib";
-  version = "10.45.1.0";
+  version = "10.45.1.1.post1";
   pyproject = true;
 
-  src = fetchPypi {
-    inherit (finalAttrs) version;
-    pname = "vnpy_ib";
-    hash = "sha256-8d9aEu0zD15I4yz1DtFLnMiTtsgshGXyazLtPZ202qI=";
+  src = fetchFromGitHub {
+    owner = "dsoyet";
+    repo = "vnpy_ib";
+    rev = "be31c81f36ca556374514cd89eb1a047a77aed53";
+    hash = "sha256-vayhI2k3OldU+a9irzgK7InX0DzuRWP1WSaOroPytG8=";
   };
 
   build-system = [ hatchling ];
@@ -40,11 +42,12 @@ buildPythonPackage (finalAttrs: {
     tzlocal
   ];
 
-  pythonImportsCheck = [ "vnpy_ib" ];
+  nativeCheckInputs = [ pytestCheckHook ];
+  pythonImportsCheck = [ "vnpy_ib" "vnpy_ib.session" ];
 
   meta = {
     description = "Interactive Brokers gateway for VeighNa";
-    homepage = "https://github.com/vnpy/vnpy_ib";
+    homepage = "https://github.com/dsoyet/vnpy_ib";
     license = lib.licenses.mit;
   };
-})
+}

@@ -12,14 +12,14 @@ let
 in
 py.buildPythonApplication {
   pname = "bridge";
-  version = "0.1.0";
+  version = "0.2.0";
   pyproject = true;
 
   src = fetchFromGitHub {
     owner = "dsoyet";
     repo = "bridge";
-    rev = "d660ff9e9f0e1d789bc16d78f0f2308523149bd2";
-    hash = "sha256-/XXl4d+67TZSEj2VnSMax139gjbhRQU5Got21VviSB0=";
+    rev = "01018de85f69defb4c74914cb9ba5a4fb880eb09";
+    hash = "sha256-KwpW6M51kaOpPyRjeyNqP1HhLEKr3Qj7Iwhabco7B1o=";
   };
 
   build-system = [ py.hatchling ];
@@ -41,7 +41,7 @@ py.buildPythonApplication {
     "bridge.cli"
     "bridge.rpc"
     "bridge.service"
-  ] ++ lib.optionals withIB [ "vnpy_ib" "ibapi" ]
+  ] ++ lib.optionals withIB [ "vnpy_ib" "vnpy_ib.session" "ibapi" ]
     ++ lib.optionals withBinance [
       "vnpy_binance.portfolio_gateway"
       "vnpy_binance.spot_gateway"
