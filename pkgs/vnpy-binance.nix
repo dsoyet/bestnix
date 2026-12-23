@@ -1,24 +1,28 @@
 {
   lib,
   buildPythonPackage,
-  fetchPypi,
+  fetchFromGitHub,
   hatchling,
+  pytestCheckHook,
   writableTmpDirAsHomeHook,
   vnpy,
   vnpy-rest,
   vnpy-websocket,
   numpy,
+  httpx,
+  websocket-client,
 }:
 
-buildPythonPackage (finalAttrs: {
+buildPythonPackage {
   pname = "vnpy-binance";
-  version = "2026.8.5";
+  version = "2026.8.5.post1";
   pyproject = true;
 
-  src = fetchPypi {
-    inherit (finalAttrs) version;
-    pname = "vnpy_binance";
-    hash = "sha256-dmVuYf9XXHRb/VK6nAEfatwZeFMJPYnw3DIkBU93pdg=";
+  src = fetchFromGitHub {
+    owner = "dsoyet";
+    repo = "vnpy_binance";
+    rev = "621182d52b094da4fd527e8449194d7d166990ae";
+    hash = "sha256-plTmQEv+HvEfNIzcclzu3L5gp/ScYyrV5IMQCaoHwII=";
   };
 
   build-system = [ hatchling ];
@@ -30,13 +34,23 @@ buildPythonPackage (finalAttrs: {
     vnpy-rest
     vnpy-websocket
     numpy
+    httpx
+    websocket-client
   ];
 
-  pythonImportsCheck = [ "vnpy_binance" ];
+  nativeCheckInputs = [ pytestCheckHook ];
+  pythonImportsCheck = [
+    "vnpy_binance"
+    "vnpy_binance.portfolio_gateway"
+    "vnpy_binance.spot_gateway"
+    "vnpy_binance.portfolio"
+    "vnpy_binance.binance_income"
+    "vnpy_binance.wallet"
+  ];
 
   meta = {
     description = "Binance gateways for VeighNa";
-    homepage = "https://github.com/vnpy/vnpy_binance";
+    homepage = "https://github.com/dsoyet/vnpy_binance";
     license = lib.licenses.mit;
   };
-})
+}
