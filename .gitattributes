@@ -1,0 +1,5 @@
+/flake.nix text eol=lf
+/hosts/*.nix text eol=lf
+/modules/*.nix text eol=lf
+/examples/*.nix text eol=lf
+/tests/*.nix text eol=lf

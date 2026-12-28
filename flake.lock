@@ -22,6 +22,27 @@
         "url": "https://github.com/nix-community/disko"
       }
     },
+    "i915": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1795690376,
+        "narHash": "sha256-5Vq2Lwp6EngTvyIxzft7LJvwe759fzMC0mmhpu5vP3Y=",
+        "owner": "strongtz",
+        "repo": "i915-sriov-dkms",
+        "rev": "8818629b42156779a94a1ac5ce865e424b53bd25",
+        "type": "github"
+      },
+      "original": {
+        "owner": "strongtz",
+        "ref": "2026.11.26",
+        "repo": "i915-sriov-dkms",
+        "type": "github"
+      }
+    },
     "nixpkgs": {
       "locked": {
         "lastModified": 1797905737,
@@ -57,6 +78,7 @@
     "root": {
       "inputs": {
         "disko": "disko",
+        "i915": "i915",
         "nixpkgs": "nixpkgs",
         "personalPkgs": "personalPkgs"
       }

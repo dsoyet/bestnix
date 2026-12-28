@@ -1,0 +1,25 @@
+version: '3'
+
+tasks:
+  fmt:
+    desc: Format the virtualisation modules, hosts and checks
+    cmds:
+      - nix fmt -- flake.nix hosts/*.nix modules/*.nix examples/*.nix tests/*.nix
+
+  test:
+    desc: Evaluate all hosts, lint and build driver, guest examples and offline tests
+    cmds:
+      - nix flake check --no-update-lock-file -L
+
+  offline:
+    desc: Re-run local QEMU and mock tests with previously built dependencies
+    cmds:
+      - nix build --offline --no-link --rebuild -L .#checks.x86_64-linux.offline
+
+  build:
+    desc: Build the two headless host closures without activating them
+    cmds:
+      - >-
+        nix build --no-update-lock-file --no-link --print-out-paths
+        .#nixosConfigurations.intel-13500h.config.system.build.toplevel
+        .#nixosConfigurations.amd-7945hx.config.system.build.toplevel

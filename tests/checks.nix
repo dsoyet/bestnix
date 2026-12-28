@@ -1,0 +1,124 @@
+systems:
+let
+  intel = systems.intel-13500h;
+  amd = systems.amd-7945hx;
+  inherit (intel) pkgs;
+  inherit (pkgs) lib;
+  kernel = intel.config.boot.kernelPackages.kernel.modDirVersion;
+  # Synthetic inventory for evaluation only. Never install these closures.
+  gpu = {
+    bdf = "ffff:fe:00.0";
+    id = "ffff:1234";
+  };
+  audio = {
+    bdf = "ffff:fe:00.1";
+    id = "ffff:5678";
+  };
+  withExample =
+    host: example:
+    (host.extendModules {
+      modules = [
+        {
+          disabledModules = [
+            ../hosts/intel-site.nix
+            ../hosts/amd-site.nix
+          ];
+        }
+        example
+      ];
+    }).config;
+  i = withExample intel (import ../examples/intel.nix { pf = "ffff:fd:00.0"; });
+  a = withExample amd (import ../examples/amd.nix { inherit gpu audio; });
+  collision = {
+    enable = true;
+    disk.path = "/tmp/test.qcow2";
+    pci = [ gpu ];
+    network.forwards = [
+      {
+        hostPort = 13389;
+        guestPort = 3389;
+      }
+    ];
+    vfIndex = 0;
+  };
+  bad = withExample intel {
+    virtualisation.intelSriov = {
+      enable = true;
+      pf = "ffff:fd:00.0";
+    };
+    virtualisation.qemuVMs = {
+      first = collision;
+      second = collision;
+    };
+  };
+  errors = map (x: x.message) (builtins.filter (x: !x.assertion) bad.assertions);
+  rejected = msg: lib.any (lib.hasPrefix msg) errors;
+in
+{
+  lint =
+    pkgs.runCommand "lint-virtualisation"
+      {
+        nativeBuildInputs = [
+          pkgs.nixfmt
+          pkgs.statix
+        ];
+      }
+      ''
+        for src in ${../modules} ${../tests} ${../examples} ${../hosts} ${../flake.nix}; do
+          statix check -o errfmt "$src"
+          find "$src" -name '*.nix' -print0 | xargs -0 nixfmt --check
+        done
+        touch "$out"
+      '';
+  driver = pkgs.runCommand "verify-i915-${kernel}" { nativeBuildInputs = [ pkgs.kmod ]; } ''
+    for name in i915 intel_sriov_compat; do
+      ko=$(find ${pkgs.i915-sriov}/lib/modules/${kernel} -name "$name.ko")
+      test -s "$ko.cer"
+      test "$(modinfo -F vermagic "$ko" | cut -d' ' -f1)" = "${kernel}"
+    done
+    touch "$out"
+  '';
+  examples =
+    assert rejected "Duplicate writable VM disk";
+    assert rejected "Duplicate PCI assignment";
+    assert rejected "Duplicate VM host port";
+    assert rejected "Duplicate Intel VF";
+    assert lib.elem "user,id=net0,hostfwd=tcp:127.0.0.1:13389-:3389"
+      i.virtualisation.qemuVMs.win11.networkArgs;
+    assert lib.any (lib.hasPrefix "tap,id=net0,ifname=tap") i.virtualisation.qemuVMs.core.networkArgs;
+    pkgs.runCommand "verify-guest-units" { } ''
+      intel=${i.system.build.toplevel}
+      amd=${a.system.build.toplevel}
+      "$intel/sw/bin/modinfo" -b "$intel/kernel-modules" -k ${kernel} -n i915 | grep -F '/updates/'
+      for host in "$intel" "$amd"; do
+        unit="$host/etc/systemd/system/qemu-vm-win11.service"
+        grep -F 'User=qemu-win11' "$unit"
+        grep -F '_shutdown win11' "$unit"
+        grep -F 'prepare win11' "$unit"
+        "$host/sw/bin/vm" --help
+      done
+      grep 'Requires=.*intel-sriov.service' "$intel/etc/systemd/system/qemu-vm-win11.service"
+      grep 'wait-tap' "$intel/etc/systemd/system/qemu-vm-core.service"
+      touch "$out"
+    '';
+  offline =
+    pkgs.runCommand "test-qemu-vms"
+      {
+        nativeBuildInputs = with pkgs; [
+          python3
+          qemu_kvm
+          swtpm
+        ];
+        OVMF_CODE = pkgs.OVMFFull.firmware;
+        OVMF_VARS = pkgs.OVMFFull.variables;
+      }
+      ''
+        cp -r ${../modules} modules
+        cp -r ${./.} tests
+        qemu-system-x86_64 -device help > devices
+        grep usb-host devices
+        grep vfio-pci devices
+        python3 -B -m unittest discover -s tests -v
+        touch "$out"
+      '';
+}
