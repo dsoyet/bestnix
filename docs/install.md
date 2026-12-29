@@ -89,14 +89,14 @@ efibootmgr -v
 
 ### me4p
 
-只在 AZW ME Pro 上使用 [me4p 安装记录](me4p.md) 中的 PARTUUID。执行 `task me4p` 后，按上述流程使用 `.#me4p` 的系统和原生 UKI。禁止套用 rar8x 的 ESP 路径。预先检查两个 UKI 文件和 NixOS 启动项均不存在，冲突时停下核对。只用 `--create-only` 新建启动项，用 BootNext 单次引导。两台主机均通过 `/etc/nixos` 更新，使用同样的 UKI 回退流程。
+只在 AZW ME Pro 上使用 [me4p 安装记录](me4p.md) 中的 PARTUUID。执行 `task me4p` 后，按上述流程使用 `.#me4p` 的系统和原生 UKI。禁止套用 rar8x 的 ESP 路径。预先检查两个 UKI 文件和 NixOS 启动项均不存在，冲突时停下核对。获准后用 `--create` 注册为默认第一项，保留其他项的相对顺序。两台主机均通过 `/etc/nixos` 更新，使用同样的 UKI 回退流程。
 
 ### me4p 的七台 Windows 客体
 
 先阅读 [固件与驱动对照](gpu-compat.md) 和 [宿主机实测记录](me4p.md)。第 2 代恢复镜像保留在 `/root/me4p-gen2/nixos.efi`，闭包由 `/nix/var/nix/gcroots/me4p-gen2` 固定。更新前检查这对恢复文件。不要将镜像、固件、私钥或种子放入仓库。
 
 1. 仅使用 [rar8x 的只读基础镜像](rar8x.md)。在源主机确认 root:0444，按 me4p 记录的哈希核验。使用临时授权的 SSH 在两机间直接复制至目标目录中的新临时文件，传输后校验 SHA-256、`qemu-img info` 和 `qemu-img check`。确认 QCOW2 独立、64 GiB、无错误，再设为 root:0444，在同一目录无覆盖重命名。保持基础盘只读，禁止直接启动或合并。
-2. 将本机 GOP 安装到指定路径。用 `task me4p` 检查配置。应用引导配置并通过 BootNext 重启。逐一执行 `vm init win-vf0` 至 `vm init win-vf6`，只在目录中无现有磁盘时执行。每次扩容前检查 `free -m`、`df -h /` 和 `du -sh /var/lib/qemu/*`。7 × 64 GiB 超过根分区可用空间，需控制实际增长。
+2. 将本机 GOP 安装到指定路径。用 `task me4p` 检查配置。应用引导配置并核对默认项后重启。逐一执行 `vm init win-vf0` 至 `vm init win-vf6`，只在目录中无现有磁盘时执行。每次扩容前检查 `free -m`、`df -h /` 和 `du -sh /var/lib/qemu/*`。7 × 64 GiB 超过根分区可用空间，需控制实际增长。
 3. 新装时在独立临时副本对待初始化的 VM 设 `video = true;`、`vfXvga = false;`、`vncDisplay = 10 + vfIndex;`，保留 Root Port。执行 `nixos-rebuild test` 后手动启动，使用 SSH 隧道访问 5910–5916，或通过 QMP screendump 和 send-key 操作。等待首次自动重启和更新，若出现恢复页选择 Next。设置临时本地用户、随机密码及安全答案。进入桌面并验证 Administrator 公钥后注销临时会话，仅删除对应用户和配置文件。SSH 可用或 IMAGE_STATE_COMPLETE 单独出现都不足以证明已完成 OOBE。
 4. 在客体内执行 `Rename-Computer ME4P-VF0`（按索引修改），确认设备 ID，解包已验证的驱动，用 `pnputil /add-driver Graphics\iigd_dch.inf /install` 安装。设置 Terminal Services 策略 `fEnableWddmDriver`、`bEnumerateHWBeforeSW`、`AVCHardwareEncodePreferred`、`AVC444ModePreferred` 为 DWORD 1，RTC 使用 UTC（RealTimeIsUniversal）。执行 `powercfg /change standby-timeout-ac 0` 和 `powercfg /change hibernate-timeout-ac 0` 避免空闲自动挂起。另执行 `powercfg /setacvalueindex SCHEME_CURRENT SUB_SLEEP 7bc4a2f9-d8fc-4469-b07b-33eb785aaca0 0`、`powercfg /setactive SCHEME_CURRENT`，关闭无人值守唤醒后的独立睡眠计时器。正常关机并确认 lease 消失。恢复正式纯 VF 配置再启动，检查设备状态与实际渲染。勿在首次初始化完成前依赖 Administrator 配置文件持久化。
 5. 按 [探针说明](probe.md) 和 [wgpu 说明](wgpu.md) 将两个可执行文件放入每台客体的 Administrator SSH 起始目录。确认主机密钥后使用专用 known_hosts 运行验收。自主设置 RDP 密码应通过交互式 `net user Administrator *`，测试脚本会轮换其目标账户的密码。
@@ -120,7 +120,7 @@ efibootmgr -v
 - [AMD 示例](../examples/amd.nix) 的 GPU 和音频均设 `early = true;`，在 initrd 处理。若组内还有其他功能，逐一核实并将能安全交出的完整组分给同一 VM。普通 `early = false;` 适用于已经由 vfio-pci 绑定或无驱动的设备。服务不会强行卸载在用驱动。可按设备加入 `resetMethod` 和 `properties`，仅使用硬件 `reset_method` 列出的方式与 `qemu-system-x86_64 -device vfio-pci,help` 支持的参数。保持默认值直到确有真机证据。
 - 用户网络转发只监听回环地址，默认 TCP，也可设 `protocol = "udp";`。Intel 示例的 core 使用 networkd 建立的隔离桥 `brlab`，不带物理端口、DHCP 或默认路由。用 `networkctl status brlab` 和 `ip link show master brlab` 核对 TAP。接入已有网桥时指定 `network.bridge`，移除 `network.forwards`。二层互通还需同网段地址和对端。MAC 默认稳定，跨宿主机同一二层网络应显式设置全网唯一的 `network.mac`。
 
-在本机维护窗口运行 `nixos-rebuild boot --flake ".#$host"`，正常关闭客体。rar8x 核对默认项及有无 BootNext 覆盖，me4p 设置并核对 BootNext，再重启宿主机。内核、驱动、initrd 绑定、PF 或 VF 数量变化均应这样处理。服务不会销毁已有 VF。检查 `vm-doctor`、`journalctl -b -u intel-sriov` 或 `journalctl -b -u vfio-early-win11`。Intel oneshot 成功后可以处于 inactive，结合退出码、绑定状态和日志判断。两台主机均按上文的 UKI 回退步骤操作。
+在本机维护窗口运行 `nixos-rebuild boot --flake ".#$host"`，正常关闭客体。两台主机均核对 NixOS 为默认第一项且无 BootNext 覆盖，再重启宿主机。内核、驱动、initrd 绑定、PF 或 VF 数量变化均应这样处理。服务不会销毁已有 VF。检查 `vm-doctor`、`journalctl -b -u intel-sriov` 或 `journalctl -b -u vfio-early-win11`。Intel oneshot 成功后可以处于 inactive，结合退出码、绑定状态和日志判断。两台主机均按上文的 UKI 回退步骤操作。
 
 ## 4. 安装客体和驱动
 

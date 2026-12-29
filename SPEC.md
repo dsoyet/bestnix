@@ -7,8 +7,8 @@ network links and PCI inventory. Keep offline validation independent of deployme
 - me4p (AZW ME Pro, Windows CS34) uses Linux 6.18 and strongtz 2026.11.26.
   Use ext4 p5 and the existing FAT32 ESP by PARTUUID, enp2s0 IPv4 DHCP
   with MAC client ID, key-only SSH, Intel microcode, TRIM and /var/lib/qemu.
-  Follow the rar8x UKI, recovery and preservation rules below, except that
-  me4p keeps its BootOrder and uses BootNext for managed reboots.
+  Follow the rar8x UKI, recovery, persistent NixOS-first BootOrder and
+  preservation rules below.
   Provision seven isolated VFs, bind only assigned indices via driver_override.
   Preserve generation 2 UKI and closure separately. Declare win-vf0..6
   (ME4P-VF0..6), one VF per index, four vCPUs, 8192 MiB each (6144 if

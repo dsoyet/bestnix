@@ -26,13 +26,13 @@ AZW ME Pro，BIOS M4UA001。物理 Windows 保留 CS34。i5-13500H，12 核 16 �
 1. 在 Live ISO 执行 `task me4p`。按序列号用 `sgdisk --backup` 备份四块 NVMe 的 GPT。只读备份整个 ESP 和 154 个原文件的 SHA-256，保存 `efibootmgr -v`，异机复核备份。若 NixOS 启动项、当前或上一版 UKI、专用种子文件已存在则停止。
 2. 核实磁盘、容量、PARTUUID、挂载状态和原文件系统。只读挂载 Btrfs，使用 `ro,rescue=nologreplay,subvolid=5` 检查隐藏文件及子卷。仅首次确认授权空分区并卸载后执行 `mkfs.ext4 -L nixos -i 8192 /dev/disk/by-partuuid/2cb58669-db1b-4c31-8c1d-173848f1c59b`。
 3. 按上表挂到 /mnt 和 /mnt/boot，部署仓库至 /mnt/etc/nixos。在仓库中执行 `nixos-install --root /mnt --flake .#me4p --no-bootloader --no-root-passwd --no-channel-copy`。
-4. 对照 system profile 与原生 `system.build.uki` 中的 init。将 nixos.efi 放入 ESP 的 EFI/Linux，用 `efibootmgr --create-only` 为同盘 p1 注册 NixOS，路径为 `\EFI\Linux\nixos.efi`。新装时在 EFI/Linux 下用 `dd if=/dev/urandom of=me4p.rnd bs=32 count=1 conv=excl` 初始化专用种子，更新时保留。复核原文件、GPT、启动项与 BootOrder 后设置 BootNext。
+4. 对照 system profile 与原生 `system.build.uki` 中的 init。将 nixos.efi 放入 ESP 的 EFI/Linux，获准修改默认系统后用 `efibootmgr --create` 为同盘 p1 注册 NixOS，路径为 `\EFI\Linux\nixos.efi`。新装时在 EFI/Linux 下用 `dd if=/dev/urandom of=me4p.rnd bs=32 count=1 conv=excl` 初始化专用种子，更新时保留。复核原文件和 GPT，确认激活的 NixOS 位于 BootOrder 首位，其他项相对顺序不变。
 
 ## 更新与恢复
 
 在 me4p 上执行 `nixos-rebuild boot --flake /etc/nixos#me4p`。首次安装使用原生 UKI。后续 [安装钩子](../hosts/uki.nix) 用目标系统的 kernel、initrd、stub、内核参数和 init 构建未签名 UKI。同一闭包重复执行跳过写入。换代时保留 `/boot/EFI/Linux/nixos-previous.efi` 和 `/nix/var/nix/gcroots/me4p-previous`。
 
-每次重启前停止客体，核对 `efibootmgr -v`，用 `efibootmgr --bootnext NNNN` 指定实际 NixOS 编号。若启动或 SSH 失败，停止重试。用固件从文件启动上一版 UKI，或从 Ventoy 进入安装介质检查系统 profile、ESP 与 SSH。确认恢复代后切回该配置。保留原 Windows 和 SUSELinux 启动路径。
+每次重启前停止客体，核对 `efibootmgr -v`，确认 NixOS 为默认第一项且无 BootNext 覆盖。若启动或 SSH 失败，停止重试。用固件从文件启动上一版 UKI，或从 Ventoy 进入安装介质检查系统 profile、ESP 与 SSH。确认恢复代后切回该配置。保留原 Windows 和 SUSELinux 启动路径。
 
 ## 2026-12-29 实机验收
 
@@ -70,7 +70,7 @@ AZW ME Pro，BIOS M4UA001。物理 Windows 保留 CS34。i5-13500H，12 核 16 �
 
 ## 第 3 代与 Windows 客体
 
-第 3 代闭包前缀 `rrdc8lrp17rk4b2lhl87m7yry70mh0j1`，UKI SHA-256 为 `0fe91ff9d4e94545beef4957affc926a1b4e7ab22519d5ef3721686999840118`。更新用 `nixos-rebuild boot --flake /etc/nixos#me4p`。先核实 Boot0001 指向 NixOS 的 `\EFI\Linux\nixos.efi`，在所有客体正常停止后使用 `efibootmgr --bootnext 0001`。默认 BootOrder 保持不变。
+第 3 代闭包前缀 `rrdc8lrp17rk4b2lhl87m7yry70mh0j1`，UKI SHA-256 为 `0fe91ff9d4e94545beef4957affc926a1b4e7ab22519d5ef3721686999840118`。更新用 `nixos-rebuild boot --flake /etc/nixos#me4p`。当时先核实 Boot0001 指向 NixOS 的 `\EFI\Linux\nixos.efi`，在所有客体正常停止后使用 `efibootmgr --bootnext 0001`。默认 BootOrder 保持不变。
 
 第 2 代另存为 `/root/me4p-gen2/nixos.efi`，永久 GC root 为 `/nix/var/nix/gcroots/me4p-gen2`。可用固件菜单选择仍匹配哈希的 previous 镜像。若 previous 已轮换，从 Ventoy 按上述 PARTUUID 挂载根和 ESP，核实独立备份的 SHA-256 和闭包，将备份复制到未占用的独立 EFI 文件名，使用固件的 Boot from File。恢复到第 2 代后没有常驻 VM 声明，先排查原因，再用已核实的配置重建。不要覆盖其他系统的文件或删除任一基础盘、覆盖盘或 TPM 状态。
 
