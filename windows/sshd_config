@@ -1,0 +1,7 @@
+AuthenticationMethods publickey
+PubkeyAuthentication yes
+PasswordAuthentication no
+AllowUsers administrator
+AuthorizedKeysFile __PROGRAMDATA__/ssh/administrators_authorized_keys
+DisableForwarding yes
+Subsystem sftp sftp-server.exe

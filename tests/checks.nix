@@ -81,9 +81,21 @@ in
   rar8x =
     assert amd.config.networking.hostName == "rar8x";
     assert !amd.config.boot.loader.systemd-boot.enable;
-    assert !amd.config.virtualisation.qemuVMs.gpu.autoStart;
-    assert amd.config.virtualisation.qemuVMs.gpu.disk.path == "/var/lib/qemu/gpu/system.qcow2";
-    assert amd.config.boot.initrd.systemd.services ? vfio-early-gpu;
+    assert lib.all
+      (
+        name:
+        let
+          guest = amd.config.virtualisation.qemuVMs.${name};
+        in
+        !guest.autoStart
+        && guest.disk.path == "/var/lib/qemu/${name}/system.qcow2"
+        && guest.disk.base == "/var/lib/qemu/images/windows-11-iot-26h2-base.qcow2"
+        && amd.config.boot.initrd.systemd.services ? "vfio-early-${name}"
+      )
+      [
+        "win-rtx"
+        "win-amd"
+      ];
     pkgs.runCommand "verify-rar8x-uki" { nativeBuildInputs = [ pkgs.binutils-unwrapped ]; } ''
       objcopy -O binary -j .cmdline ${amd.config.system.build.uki}/nixos.efi cmdline
       grep -aF 'init=${amd.config.system.build.toplevel}/init ' cmdline

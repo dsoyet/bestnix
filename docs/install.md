@@ -36,7 +36,7 @@ ls -l "$dev"/virtfn* "$dev"/reset 2>/dev/null
 ```
 
 - 安装介质可能没有补丁版 i915。安装后重查 PF、GuC、总 VF 数和每个 VF 的独立分组。若 IOMMU 不可用、分组包含管理网卡或系统盘等宿主机必需功能，停止直通配置，保留宿主机访问。
-- AMD 首选 Radeon 610M 驱动宿主机。确认 RTX 4060 Laptop 的音频、其他功能、启动显示选择和显示端口布线。独显有可能依赖内屏转接、OEM 电源管理或固件，不能保证复位、外接输出或驱动加载成功。不启用 ACS Override、不放宽 DMA 隔离。610M 也可用相同 PCI 接口描述，需另行验证独立分组、复位和宿主机显示替代方案。
+- rar8x 保持混合显卡模式，通过有线 SSH 管理，Linux 不使用任何 GPU。确认 RTX 4060 Laptop 的音频、其他功能、启动显示选择和显示端口布线。独显有可能依赖内屏转接、OEM 电源管理或固件，不能保证复位、外接输出或驱动加载成功。不启用 ACS Override、不放宽 DMA 隔离。610M 所在总线还有 PSP 和 USB，禁止强制总线复位。
 
 ## 2. 生成站点配置并安装基础系统
 
@@ -64,7 +64,7 @@ efibootmgr --create-only --disk "/dev/$(lsblk -ndo PKNAME "$esp")" --part 1 --la
 efibootmgr -v
 ```
 
-核对 BootOrder、Windows Boot Manager 和原 EFI 文件校验值。将新条目的四位十六进制编号赋给 `entry`，用 `efibootmgr --bootnext "$entry"` 安排单次启动。首次启动后检查 `/proc/cmdline` 中的 init 与 `readlink -f /run/current-system`、公钥登录及 `journalctl -b -u vfio-early-gpu`。BootNext 用后即失效，后续启动需重新指定或通过固件选择文件。
+核对 BootOrder、Windows Boot Manager 和原 EFI 文件校验值。将新条目的四位十六进制编号赋给 `entry`，用 `efibootmgr --bootnext "$entry"` 安排单次启动。首次启动后检查 `/proc/cmdline` 中的 init 与 `readlink -f /run/current-system`、公钥登录及 `journalctl -b -u vfio-early-win-rtx -u vfio-early-win-amd`。BootNext 用后即失效，后续启动需重新指定或通过固件选择文件。
 
 更新时在本机仓库执行 `nixos-rebuild boot --flake .#rar8x`。[安装钩子](../hosts/uki.nix) 用 ukify 和目标代的 EFI Stub、内核、initrd、内核参数及 init 路径生成镜像，替换前将旧镜像存为 `EFI/Linux/nixos-previous.efi`，通过 GC root 保留对应闭包。首次安装没有上一版。回退时从固件选择该文件，或通过安装介质为该文件创建一次性启动项。启动后再将系统配置切回对应代。
 
@@ -107,7 +107,7 @@ nix build --no-link ".#nixosConfigurations.$host.config.system.build.toplevel"
 
 ## 3. 配置直通和网络
 
-在新系统中进入保留站点配置的仓库，重新设置 `host`。Intel 在站点文件的 `imports` 中追加对应表达式。rar8x 已用 `gpu` 预留两项功能，未来使用 AMD 示例时需替换该声明，避免重复分配。地址全部来自本机清单。不要将两套示例合并。
+在新系统中进入保留站点配置的仓库，重新设置 `host`。Intel 在站点文件的 `imports` 中追加对应表达式。rar8x 已声明两台 Windows 客体，使用 AMD 示例时需替换站点声明，避免重复分配。地址全部来自本机清单。不要将两套示例合并。
 
 ```nix
 (import ../examples/intel.nix { pf = "<intel-pf-bdf>"; })
@@ -124,7 +124,7 @@ nix build --no-link ".#nixosConfigurations.$host.config.system.build.toplevel"
 - [AMD 示例](../examples/amd.nix) 的 GPU 和音频均设 `early = true;`，在 initrd 处理。若组内还有其他功能，逐一核实并将能安全交出的完整组分给同一 VM。普通 `early = false;` 适用于已经由 vfio-pci 绑定或无驱动的设备。服务不会强行卸载在用驱动。可按设备加入 `resetMethod` 和 `properties`，仅使用硬件 `reset_method` 列出的方式与 `qemu-system-x86_64 -device vfio-pci,help` 支持的参数。保持默认值直到确有真机证据。
 - 用户网络转发只监听回环地址，默认 TCP，也可设 `protocol = "udp";`。Intel 示例的 core 使用 networkd 建立的隔离桥 `brlab`，不带物理端口、DHCP 或默认路由。用 `networkctl status brlab` 和 `ip link show master brlab` 核对 TAP。接入已有网桥时指定 `network.bridge`，移除 `network.forwards`。二层互通还需同网段地址和对端。MAC 默认稳定，跨宿主机同一二层网络应显式设置全网唯一的 `network.mac`。
 
-在本机维护窗口运行 `nixos-rebuild boot --flake ".#$host"`，正常关闭客体后重启宿主机。内核、驱动、initrd 绑定、PF 或 VF 数量变化均应这样处理。服务不会销毁已有 VF。检查 `vm-doctor`、`journalctl -b -u intel-sriov` 或 `journalctl -b -u vfio-early-win11`。Intel oneshot 成功后可以处于 inactive，结合退出码、绑定状态和日志判断。Intel 可从启动菜单选回上一代。rar8x 按上文的 UKI 回退步骤操作。
+在本机维护窗口运行 `nixos-rebuild boot --flake ".#$host"`，正常关闭客体，rar8x 必须设置并核对 BootNext 后再重启宿主机。内核、驱动、initrd 绑定、PF 或 VF 数量变化均应这样处理。服务不会销毁已有 VF。检查 `vm-doctor`、`journalctl -b -u intel-sriov` 或 `journalctl -b -u vfio-early-win11`。Intel oneshot 成功后可以处于 inactive，结合退出码、绑定状态和日志判断。Intel 可从启动菜单选回上一代。rar8x 按上文的 UKI 回退步骤操作。
 
 ## 4. 安装客体和驱动
 
@@ -171,7 +171,7 @@ VNC 客户端连接本机 TCP 5901。回环 VNC 无密码，避免在有不可�
 
 | 项目 | 操作与通过条件 |
 | --- | --- |
-| 主机绑定 | 对照 `vm-doctor`、`lspci -Dnnk`、`virtfn*` 和 `vm qmp win11 query-pci`。PF 留在 i915，已分配 VF 或 NVIDIA 全组在 vfio-pci，Radeon 留在宿主机。没有 IOMMU fault。 |
+| 主机绑定 | 对照 `vm-doctor`、`lspci -Dnnk`、`virtfn*` 和 `vm qmp win11 query-pci`。PF 留在 i915，已分配 VF 或 NVIDIA 全组和 Radeon 均在 vfio-pci。没有 IOMMU fault。 |
 | 设备与 API | 设备管理器或 `pnputil /enum-devices /class Display` 无错误。用 DXGI 枚举并记录目标硬件适配器的 LUID、厂商、设备 ID 和输出，排除 WARP。对该适配器分别运行 D3D11、D3D12 示例，创建设备、绘制并读回已知图像。 |
 | Vulkan、wgpu 与 CUDA | `vulkaninfo --summary` 核对设备后运行对应 GPU 的绘图样例。用 wgpu 枚举并显式选择同一硬件后端，绘制并核验读回。NVIDIA 再运行 `nvidia-smi` 和 CUDA `deviceQuery`、`vectorAdd`，核对计算结果。 |
 | DWM 与 Present | 分别测试控制台和 RDP。先确认应用确实在目标 GPU 渲染，再用 DXGI 输出枚举和 QueryDisplayConfig 检查活动目标及连接路径。运行带帧号的窗口，用 PresentMon 或 ETW 跟踪 Present、DWM 合成和实际显示帧，并在目标屏幕或客户端核对帧号。记录跨适配器复制、掉帧和无输出情况。 |

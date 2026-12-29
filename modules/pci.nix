@@ -17,6 +17,7 @@ let
       bdf = mkOption { type = types.strMatching "[0-9a-f]{4}:[0-9a-f]{2}:[01][0-9a-f][.][0-7]"; };
       id = mkOption { type = types.strMatching "[0-9a-f]{4}:[0-9a-f]{4}"; };
       early = lib.mkEnableOption "binding in the systemd initrd before udev coldplug";
+      pcieRootPort = lib.mkEnableOption "a dedicated guest PCIe root port for this function";
       inherit rom;
       resetMethod = mkOption {
         type = types.nullOr (types.strMatching "[a-z0-9_]+");
@@ -74,7 +75,8 @@ in
       {
         assertion = lib.all (
           d:
-          lib.all (
+          !(d.pcieRootPort && (d.properties ? bus || d.properties ? addr))
+          && lib.all (
             k:
             builtins.match "[a-zA-Z0-9._-]+" k != null
             && !(builtins.elem k [

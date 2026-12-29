@@ -5,9 +5,11 @@
 | Flake 配置 | 预期设备分配 | 站点入口 |
 | --- | --- | --- |
 | `intel-13500h` | Linux 6.18 + [i915 SR-IOV 2026.11.26](https://github.com/strongtz/i915-sriov-dkms/tree/2026.11.26)，宿主机保留 PF，客体按索引取得 VF | [intel-site.nix](hosts/intel-site.nix) |
-| `rar8x` | 宿主机保留 Radeon 610M，按实测 BDF 与 ID 将 RTX 4060 Laptop 和音频功能分给同一客体 | [amd-site.nix](hosts/amd-site.nix) |
+| `rar8x` | 无宿主机显示，RTX 4060 Laptop 和音频交给 `win-rtx`，Radeon 610M 交给 `win-amd` | [amd-site.nix](hosts/amd-site.nix) |
 
-**仅 Intel 保留占位配置**，安装前须替换 `UNCONFIGURED` 并配置网口、公钥和 PF。[rar8x](hosts/rar8x.nix) 使用专属 PARTUUID、运维公钥和直启 UKI，仅适用于该设备。预留的 `gpu` 单元不自动启动，数据目录为 `/var/lib/qemu/gpu`。按[安装、硬件探测与验收指南](docs/install.md)准备站点配置。真机验证前不保证固件、分组、GPU 复位或显示输出可用。
+**仅 Intel 保留占位配置**，安装前须替换 `UNCONFIGURED` 并配置网口、公钥和 PF。按[安装、硬件探测与验收指南](docs/install.md)准备站点配置。
+
+[rar8x](hosts/rar8x.nix) 使用专属 PARTUUID、运维公钥和直启 UKI，仅适用于该设备。两台客体均手动启动，数据目录为 `/var/lib/qemu/`。双卡并发渲染已通过，**610M 在同一次宿主机启动中无法可靠复用**。重启客体前先读[镜像、实测与恢复说明](docs/rar8x.md)和[兼容性约束](docs/gpu-compat.md)。
 
 ## 开发与验证
 

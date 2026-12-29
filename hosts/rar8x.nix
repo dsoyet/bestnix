@@ -24,17 +24,22 @@
     options = [ "umask=0077" ];
   };
 
-  boot.initrd.availableKernelModules = [
-    "nvme"
-    "xhci_pci"
-    "usb_storage"
-    "usbhid"
-    "sd_mod"
-  ];
-  boot.kernelModules = [
-    "kvm-amd"
-    "amdgpu"
-  ];
+  boot = {
+    initrd.availableKernelModules = [
+      "nvme"
+      "xhci_pci"
+      "usb_storage"
+      "usbhid"
+      "sd_mod"
+    ];
+    kernelModules = [ "kvm-amd" ];
+    # Prevent Linux from registering the firmware framebuffer before VFIO binds.
+    kernelParams = [ "initcall_blacklist=sysfb_init" ];
+    blacklistedKernelModules = [
+      "amdgpu"
+      "nouveau"
+    ];
+  };
   hardware.cpu.amd.updateMicrocode = true;
   services.fstrim.enable = true;
   environment.systemPackages = [ pkgs.efibootmgr ];

@@ -2,21 +2,21 @@
 
 Keep the existing aliyun and ovh systems independent of two headless x86_64
 NixOS hosts managed over SSH. Local site modules supply storage, access keys,
-network links and PCI inventory. No deployment or disk changes during validation.
+network links and PCI inventory. Keep offline validation independent of deployment.
 
 - intel-13500h uses Linux 6.18 and the strongtz 2026.11.26 i915 module.
   Keep the PF on i915, create 1–7 VFs without autoprobe and resolve indices
   through sysfs. Never destroy live VFs. Optional XeLP CCS compatibility.
-- rar8x (Lenovo 82WM, Windows CS65) retains Radeon graphics. Use the existing
-  p5 as ext4 and the shared FAT32 ESP by PARTUUID, wired enp7s0 DHCP,
+- rar8x (Lenovo 82WM, Windows CS65) runs without host graphics or framebuffer.
+  Use the existing p5 as ext4 and the shared FAT32 ESP by PARTUUID, wired enp7s0 DHCP,
   key-only SSH, AMD microcode, periodic TRIM and /var/lib/qemu for VM data.
   No guest autostart or external bridge. Boot an unsigned generation-specific
   UKI directly via NixOS at EFI/Linux/nixos.efi. Keep the previous image and
   closure on boot updates. Preserve GPT, existing EFI files, Windows, firmware
-  security settings and BootOrder. Use BootNext for the first boot.
-  Assign explicitly identified PCI functions
-  (initially RTX 4060 Laptop and audio) by BDF and vendor/device, optionally
-  early in boot. Require isolated groups and exclusive ownership. No unsafe
+  security settings and BootOrder. Use BootNext before every managed reboot.
+  Bind the RTX 4060 Laptop and audio to win-rtx and Radeon 610M to win-amd
+  in the initrd by BDF and vendor/device. Never reset a shared bus.
+  Require isolated groups and exclusive ownership. No unsafe
   overrides. ROMs, reset methods and device properties are opt-in.
 - virtualisation.qemuVMs declares independent Q35/KVM guests with host CPU,
   topology, memory, VirtIO disk and network, UEFI, optional TPM, USB, PCI,
@@ -28,4 +28,10 @@ network links and PCI inventory. No deployment or disk changes during validation
   QMP powerdown with bounded termination. Provide vm CLI and read-only diagnostics.
 - Validate through offline tests, flake evaluation and builds. Document installation,
   Windows 11 and Server 2025 examples, physical GPU and concurrency acceptance.
-  Hardware results require separate physical testing.
+  Build a single English Windows 11 IoT 26H2 QCOW2 offline on CS64 via DISM,
+  GPT VHDX, VirtIO injection and BCDBoot. Keep it read-only under
+  /var/lib/qemu/images with separate guest overlays, identities, VARS, TPM
+  and loopback remote management including RDP. Keep secrets out of Git.
+  Validate binding, guest drivers, hardware rendering, display, reset and
+  concurrent operation separately on hardware. Preserve the single-GPU
+  recovery generation and UKI throughout dual-GPU testing.

@@ -109,6 +109,23 @@ class GuestTest(unittest.TestCase):
         self.assertEqual(sum("media=cdrom" in arg for arg in args), 2)
 
     @unittest.skipUnless(shutil.which("qemu-img"), "requires qemu-img")
+    def test_overlay(self):
+        disk = self.g["disk"]
+        vm.create_disk(disk)
+        base = Path(disk["path"])
+        disk.update(base=str(base), path=str(self.base / "overlay"))
+        with self.assertRaises(ValueError):
+            vm.create_disk(disk)
+        base.chmod(0o444)
+        vm.create_disk(disk)
+        template = self.base / "template"
+        template.write_bytes(b"123")
+        vm.prepare(self.g, self.base, template, template)
+        disk["base"] = None
+        with self.assertRaises(ValueError):
+            vm.prepare(self.g, self.base, template, template)
+
+    @unittest.skipUnless(shutil.which("qemu-img"), "requires qemu-img")
     def test_persistence(self):
         template = self.base / "template"
         template.write_bytes(b"123")

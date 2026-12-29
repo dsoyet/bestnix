@@ -29,7 +29,7 @@ def inspect(spec, pci):
 
     groups = set()
     args = []
-    for bdf, item in devices.items():
+    for index, (bdf, item) in enumerate(devices.items(), 1):
         dev = pci / bdf
         if "id" in item:
             actual = ":".join(
@@ -60,6 +60,10 @@ def inspect(spec, pci):
             arg += f",romfile={rom}"
         for key, value in item.get("properties", {}).items():
             arg += f",{key}={value}"
+        if item.get("pcieRootPort"):
+            port = f"rp{index}"
+            args.extend(["-device", f"pcie-root-port,id={port},slot={index},chassis={index}"])
+            arg += f",bus={port},addr=0x0"
         args.extend(["-device", arg])
     return groups, args
 

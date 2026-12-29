@@ -77,12 +77,33 @@ def initialize(path, writer):
         os.link(temporary, path)
 
 
+def image_info(path):
+    return json.loads(
+        subprocess.check_output(["qemu-img", "info", "--output=json", path])
+    )
+
+
+def check_base(base):
+    path = Path(base)
+    check_file(path)
+    if path.resolve() != path or path.stat().st_mode & 0o222:
+        raise ValueError(f"Expected a read-only base: {path}")
+    info = image_info(path)
+    if info["format"] != "qcow2" or "backing-filename" in info:
+        raise ValueError(f"Expected standalone QCOW2: {path}")
+
+
 def create_disk(disk):
     path = Path(disk["path"])
+    base = disk.get("base")
+    if base:
+        check_base(base)
+    options = ["-F", "qcow2", "-b", base] if base else []
+    size = [] if base else [f"{disk['sizeGiB']}G"]
     initialize(
         path,
         lambda p: subprocess.run(
-            ["qemu-img", "create", "-f", disk["format"], p, f"{disk['sizeGiB']}G"],
+            ["qemu-img", "create", "-f", disk["format"], *options, p, *size],
             check=True,
         ),
     )
@@ -104,11 +125,14 @@ def prepare(g, state, firmware, template):
     disk = g["disk"]
     image = Path(disk["path"])
     check_file(image, True)
-    info = json.loads(
-        subprocess.check_output(["qemu-img", "info", "--output=json", image])
-    )
-    if info["format"] != disk["format"] or "backing-filename" in info:
+    info = image_info(image)
+    base = disk.get("base")
+    if info["format"] != disk["format"] or info.get("backing-filename") != base:
         raise ValueError(f"Unexpected image format or backing file: {image}")
+    if base:
+        if info.get("backing-filename-format") != "qcow2":
+            raise ValueError(f"Unexpected backing format: {image}")
+        check_base(base)
     if not info["virtual-size"]:
         raise ValueError(f"Empty disk: {image}")
     check_file(firmware)

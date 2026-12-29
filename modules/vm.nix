@@ -26,6 +26,7 @@ let
             "raw"
           ]) "qcow2";
           sizeGiB = opt types.ints.positive 64;
+          base = opt (types.nullOr path) null;
           path = opt path "/var/lib/${stateDir}/${name}/system.${config.disk.format}";
         };
         installISO = opt (types.nullOr path) null;
@@ -102,6 +103,7 @@ let
       unitConfig.RequiresMountsFor = utils.escapeSystemdExecArgs (
         lib.filter (p: p != null) [
           g.disk.path
+          g.disk.base
           g.installISO
           g.virtioISO
         ]
@@ -156,6 +158,10 @@ in
         builtins.match "[a-z][a-z0-9_-]{0,25}" name != null
         && lib.mod g.vcpus (g.sockets * g.threads) == 0
         && !lib.hasPrefix "/nix/store/" g.disk.path
+        && (
+          g.disk.base == null
+          || (g.disk.format == "qcow2" && !(builtins.elem g.disk.base (map (v: v.disk.path) all)))
+        )
         && lib.all (
           p:
           !(builtins.elem p [

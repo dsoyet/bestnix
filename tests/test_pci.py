@@ -71,6 +71,15 @@ class VFIO(unittest.TestCase):
         self.chown.assert_called_with(self.node, 0, 0)
         self.prepare("other")
 
+    def test_dedicated_root_port(self):
+        self.spec["pci"][0]["pcieRootPort"] = True
+        _, args = pci.inspect(self.spec, self.bus)
+        self.assertEqual(args[1::2], [
+            "pcie-root-port,id=rp1,slot=1,chassis=1",
+            "vfio-pci,host=gpu.0,bus=rp1,addr=0x0",
+            "vfio-pci,host=gpu.1",
+        ])
+
     def test_identity_group_and_driver_checked_before_changes(self):
         self.spec["pci"][0]["bdf"] = "absent"
         with self.assertRaises(FileNotFoundError):
