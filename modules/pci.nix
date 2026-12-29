@@ -53,6 +53,8 @@ in
             default = null;
           };
           vfRom = rom;
+          vfPcieRootPort = lib.mkEnableOption "a dedicated guest PCIe root port for the VF";
+          vfXvga = lib.mkEnableOption "VGA forwarding on the VF";
         };
       }
     );
@@ -69,8 +71,10 @@ in
         message = "The Intel PF must remain bound to i915.";
       }
       {
-        assertion = lib.all (vm: vm.vfRom == null || vm.vfIndex != null) (lib.attrValues vms);
-        message = "vfRom requires a VF.";
+        assertion = lib.all (
+          vm: vm.vfIndex != null || (vm.vfRom == null && !vm.vfPcieRootPort && !vm.vfXvga)
+        ) (lib.attrValues vms);
+        message = "VF options require vfIndex.";
       }
       {
         assertion = lib.all (
@@ -145,7 +149,13 @@ in
       let
         spec = pkgs.writeText "pci-${name}.json" (
           builtins.toJSON {
-            inherit (vm) pci vfIndex vfRom;
+            inherit (vm)
+              pci
+              vfIndex
+              vfRom
+              vfPcieRootPort
+              vfXvga
+              ;
             inherit (sriov) pf;
           }
         );

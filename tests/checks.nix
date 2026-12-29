@@ -47,6 +47,10 @@ let
       pf = "ffff:fd:00.0";
     };
     virtualisation.qemuVMs = {
+      reserved = {
+        enable = true;
+        pci = [ (gpu // { bdf = "ffff:fd:00.0"; }) ];
+      };
       first = collision;
       second = collision;
     };
@@ -83,7 +87,23 @@ in
     assert !intel.config.boot.loader.systemd-boot.enable;
     assert !intel.config.systemd.services.systemd-boot-random-seed.enable;
     assert intel.config.virtualisation.intelSriov.count == 7;
-    assert lib.all (vm: !vm.autoStart) (lib.attrValues intel.config.virtualisation.qemuVMs);
+    assert builtins.length (builtins.attrNames intel.config.virtualisation.qemuVMs) == 7;
+    assert lib.all (
+      index:
+      let
+        name = "win-vf${toString index}";
+        vm = intel.config.virtualisation.qemuVMs.${name};
+      in
+      vm.enable
+      && !vm.autoStart
+      && vm.vfIndex == index
+      && vm.disk.path == "/var/lib/qemu/${name}/system.qcow2"
+      && vm.disk.base == "/var/lib/qemu/images/windows-11-iot-26h2-base.qcow2"
+      && vm.tpm
+      && vm.vcpus == 4
+      && vm.memoryMiB == 8192
+      && lib.elem "user,id=net0,hostfwd=tcp:127.0.0.1:${toString (31022 + index)}-:22,hostfwd=tcp:127.0.0.1:${toString (31389 + index)}-:3389" vm.networkArgs
+    ) (lib.range 0 6);
     assert lib.elem "i915.max_vfs=7" intel.config.boot.kernelParams;
     pkgs.runCommand "verify-me4p-uki" { nativeBuildInputs = [ pkgs.binutils-unwrapped ]; } ''
       system=${intel.config.system.build.toplevel}
@@ -121,6 +141,7 @@ in
     assert rejected "Duplicate PCI assignment";
     assert rejected "Duplicate VM host port";
     assert rejected "Duplicate Intel VF";
+    assert rejected "The Intel PF must remain bound";
     assert lib.elem "user,id=net0,hostfwd=tcp:127.0.0.1:13389-:3389"
       i.virtualisation.qemuVMs.win11.networkArgs;
     assert lib.any (lib.hasPrefix "tap,id=net0,ifname=tap") i.virtualisation.qemuVMs.core.networkArgs;
@@ -153,6 +174,7 @@ in
       ''
         cp -r ${../modules} modules
         cp -r ${./.} tests
+        install -Dm644 ${../windows/me4p.py} windows/me4p.py
         qemu-system-x86_64 -device help > devices
         grep usb-host devices
         grep vfio-pci devices

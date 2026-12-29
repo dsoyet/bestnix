@@ -25,7 +25,11 @@ def inspect(spec, pci):
             raise ValueError(f"invalid i915 PF for {vf.name}")
         if vf.name in devices:
             raise ValueError(f"{vf.name}: duplicate device")
-        devices[vf.name] = {"rom": spec["vfRom"]}
+        devices[vf.name] = {
+            "rom": spec["vfRom"],
+            "pcieRootPort": spec.get("vfPcieRootPort", False),
+            "properties": {"x-vga": "on"} if spec.get("vfXvga") else {},
+        }
 
     groups = set()
     args = []

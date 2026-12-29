@@ -7,7 +7,7 @@
 | `me4p` | Linux 6.18 + [i915 SR-IOV 2026.11.26](https://github.com/strongtz/i915-sriov-dkms/tree/2026.11.26)，宿主机保留 PF，客体按索引取得 VF | [me4p-site.nix](hosts/me4p-site.nix) |
 | `rar8x` | 无宿主机显示，RTX 4060 Laptop 和音频交给 `win-rtx`，Radeon 610M 交给 `win-amd` | [amd-site.nix](hosts/amd-site.nix) |
 
-[me4p](docs/me4p.md) 使用 enp2s0、专属 PARTUUID 和直启 UKI，实测创建 7 个 VF，并向两个空白实例同时分配独立 VF，未配置常驻客体。两台设备的安装前检查见[安装与验收指南](docs/install.md)。
+[me4p](docs/me4p.md) 使用 enp2s0、专属 PARTUUID 和直启 UKI，将 7 个 VF 分别分配给 `win-vf0` 至 `win-vf6`。每台手动启动，4 vCPU、8 GiB、独立 TPM、VARS 和覆盖盘。部署前先准备本机 GOP 与只读基础镜像，查看[驱动对照](docs/gpu-compat.md)及[实机验收命令](docs/probe.md)。两台设备的安装前检查见[安装与验收指南](docs/install.md)。
 
 [rar8x](hosts/rar8x.nix) 使用专属 PARTUUID、运维公钥和直启 UKI，仅适用于该设备。两台客体均手动启动，数据目录为 `/var/lib/qemu/`。双卡并发渲染已通过，**610M 在同一次宿主机启动中无法可靠复用**。重启客体前先读[镜像、实测与恢复说明](docs/rar8x.md)和[兼容性约束](docs/gpu-compat.md)。
 

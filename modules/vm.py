@@ -336,7 +336,8 @@ def main():
         deadline = time.monotonic() + 30
         while True:
             try:
-                qmp(path, "query-status")
+                # QEMU can open the socket before VFIO finishes pinning guest RAM.
+                qmp(path, "query-status", timeout=deadline - time.monotonic())
                 return
             except (FileNotFoundError, ConnectionRefusedError):
                 if time.monotonic() >= deadline:

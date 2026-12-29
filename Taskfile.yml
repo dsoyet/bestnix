@@ -43,6 +43,26 @@ tasks:
         .#nixosConfigurations.me4p.config.system.build.toplevel
         .#nixosConfigurations.me4p.config.system.build.uki
 
+  me4p:status:
+    desc: Collect host, QMP and Windows status for all seven VFs
+    cmds:
+      - uv run --no-project python windows/me4p.py status {{.CLI_ARGS}}
+
+  me4p:probe:
+    desc: Validate one Windows VF, e.g. task me4p:probe -- --vf 0
+    cmds:
+      - uv run --no-project python windows/me4p.py probe {{.CLI_ARGS}}
+
+  me4p:concurrent:
+    desc: Measure concurrent readbacks on running Windows guests
+    cmds:
+      - uv run --no-project python windows/me4p.py concurrent {{.CLI_ARGS}}
+
+  me4p:restart-test:
+    desc: Reboot or power cycle Windows guests under peer GPU load
+    cmds:
+      - uv run --no-project python windows/me4p.py restart-test {{.CLI_ARGS}}
+
   rar8x:
     desc: Verify the dual-GPU host, UKI and offline VM contracts
     cmds:
@@ -54,13 +74,25 @@ tasks:
         .#nixosConfigurations.rar8x.config.system.build.toplevel
         .#nixosConfigurations.rar8x.config.system.build.uki
 
+  windows:wgpu:
+    desc: Build the hardware wgpu readback probe in an x64 MSVC shell
+    cmds:
+      - >-
+        cargo rustc --release --locked --manifest-path windows/wgpu/Cargo.toml
+        --target-dir dist/wgpu-build -- -C target-feature=+crt-static
+      - cp dist/wgpu-build/release/wgpu-probe.exe dist/wgpu-probe.exe
+
   windows:probe:
     desc: Compile the guest GPU readback probe in an x64 MSVC shell
     requires:
       vars: [VULKAN_SDK]
     cmds:
       - mkdir -p dist
+      - fxc.exe /nologo /T vs_5_0 /E vs /Vn d3dVS /Fh dist/d3d-vs.h windows/probe.hlsl
+      - fxc.exe /nologo /T ps_5_0 /E ps /Vn d3dPS /Fh dist/d3d-ps.h windows/probe.hlsl
+      - dxc.exe -spirv -T vs_6_0 -E vs -Vn vkVS -Fh dist/vk-vs.h windows/probe.hlsl
+      - dxc.exe -spirv -T ps_6_0 -E ps -Vn vkPS -Fh dist/vk-ps.h windows/probe.hlsl
       - >-
         cl.exe /nologo /O2 /MT /EHsc /std:c++20 /W4 /WX
         /I"{{.VULKAN_SDK}}/Include" /Fodist/probe.obj /Fedist/probe.exe
-        windows/probe.cpp dxgi.lib d3d11.lib d3d12.lib d3dcompiler.lib
+        windows/probe.cpp dxgi.lib d3d11.lib d3d12.lib user32.lib

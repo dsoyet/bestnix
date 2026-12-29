@@ -9,7 +9,18 @@ network links and PCI inventory. Keep offline validation independent of deployme
   with MAC client ID, key-only SSH, Intel microcode, TRIM and /var/lib/qemu.
   Follow the rar8x UKI, recovery, BootNext and preservation rules below.
   Provision seven isolated VFs, bind only assigned indices via driver_override.
-  No permanent guests, autostart or external bridge during host acceptance.
+  Preserve generation 2 UKI and closure separately. Declare win-vf0..6
+  (ME4P-VF0..6), one VF per index, four vCPUs, 8192 MiB each (6144 if
+  measured headroom requires), separate overlays, TPM, VARS and identities.
+  Loopback SSH 31022+i and RDP 31389+i. No autostart or external bridge.
+  Validate signed Intel drivers and actual D3D11/12, Vulkan buffer transfer
+  and raster, wgpu readbacks on the same hardware. Check RDP rendering and
+  encoding separately. Functional acceptance requires seven online guests,
+  SSH access, working Intel drivers and verified hardware readbacks.
+  Reserve full stability tests for explicit opt-in. Stage 1/2/4/7 guests,
+  measure 500+ reads and 30 minutes concurrent load, three internal reboots
+  and three stop/start cycles per VF under peer load, two fleet restarts,
+  then host reboot. Stop on GPU/IOMMU faults. Record structured evidence.
   Keep the PF on i915, create 1–7 VFs without autoprobe and resolve indices
   through sysfs. Never destroy live VFs. Optional XeLP CCS compatibility.
 - rar8x (Lenovo 82WM, Windows CS65) runs without host graphics or framebuffer.

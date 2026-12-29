@@ -71,6 +71,30 @@ class VFIO(unittest.TestCase):
         self.chown.assert_called_with(self.node, 0, 0)
         self.prepare("other")
 
+    def test_failed_start_cleans_only_its_lease(self):
+        self.prepare("peer")
+        group = self.root / "24"
+        (group / "devices").mkdir(parents=True)
+        dev = self.bus / "other"
+        dev.mkdir()
+        (dev / "driver").symlink_to(self.driver, True)
+        (dev / "iommu_group").symlink_to(group, True)
+        (group / "devices/other").symlink_to(dev, True)
+        (dev / "vendor").write_text("0x1234")
+        (dev / "device").write_text("0xabcd")
+        self.spec["pci"] = [dict(self.spec["pci"][0], bdf="other")]
+        other = self.vfio / "24"
+        other.touch()
+        with patch.object(Path, "chmod", side_effect=PermissionError):
+            with self.assertRaises(PermissionError):
+                self.prepare("failed")
+        pci.release("failed", self.vfio, self.state)
+        self.assertFalse((self.state / "failed.groups").exists())
+        self.assertEqual(json.loads((self.state / "peer.groups").read_text()), ["23"])
+        self.assertEqual(self.node.stat().st_mode & 0o777, 0o660)
+        self.assertEqual(other.stat().st_mode & 0o777, 0o600)
+        self.chown.assert_called_with(other, 0, 0)
+
     def test_dedicated_root_port(self):
         self.spec["pci"][0]["pcieRootPort"] = True
         _, args = pci.inspect(self.spec, self.bus)
@@ -128,3 +152,12 @@ class VFIO(unittest.TestCase):
         self.prepare()
         self.assertEqual(pci.driver(pf), "i915")
         self.assertIn("host=gpu.1", (self.state / "win.json").read_text())
+        rom = self.root / "vf.efi"
+        rom.touch()
+        self.spec.update(vfPcieRootPort=True, vfXvga=True, vfRom=str(rom))
+        groups, args = pci.inspect(self.spec, self.bus)
+        self.assertEqual(groups, {"23"})
+        self.assertEqual(args[1], "pcie-root-port,id=rp1,slot=1,chassis=1")
+        self.assertEqual(
+            args[3], f"vfio-pci,host=gpu.1,romfile={rom},x-vga=on,bus=rp1,addr=0x0"
+        )
