@@ -6,8 +6,8 @@
     vcpus = 4;
     disk.sizeGiB = 100;
     tpm = true;
-    installISO = "/srv/iso/windows11.iso";
-    virtioISO = "/srv/iso/virtio-win.iso";
+    installISO = "/var/lib/qemu/iso/windows11.iso";
+    virtioISO = "/var/lib/qemu/iso/virtio-win.iso";
     vncDisplay = 1;
     network.forwards = [
       {

@@ -1,6 +1,6 @@
 systems:
 let
-  intel = systems.intel-13500h;
+  intel = systems.me4p;
   amd = systems.rar8x;
   inherit (intel) pkgs;
   inherit (pkgs) lib;
@@ -20,7 +20,7 @@ let
       modules = [
         {
           disabledModules = [
-            ../hosts/intel-site.nix
+            ../hosts/me4p-site.nix
             ../hosts/amd-site.nix
           ];
         }
@@ -78,6 +78,21 @@ in
     done
     touch "$out"
   '';
+  me4p =
+    assert intel.config.networking.hostName == "me4p";
+    assert !intel.config.boot.loader.systemd-boot.enable;
+    assert !intel.config.systemd.services.systemd-boot-random-seed.enable;
+    assert intel.config.virtualisation.intelSriov.count == 7;
+    assert lib.all (vm: !vm.autoStart) (lib.attrValues intel.config.virtualisation.qemuVMs);
+    assert lib.elem "i915.max_vfs=7" intel.config.boot.kernelParams;
+    pkgs.runCommand "verify-me4p-uki" { nativeBuildInputs = [ pkgs.binutils-unwrapped ]; } ''
+      system=${intel.config.system.build.toplevel}
+      "$system/sw/bin/modinfo" -b "$system/kernel-modules" -k ${kernel} -n i915 | grep -F '/updates/'
+      objcopy -O binary -j .cmdline ${intel.config.system.build.uki}/nixos.efi cmdline
+      grep -aF "init=$system/init " cmdline
+      strings -el ${intel.config.system.build.uki}/nixos.efi | grep -Fx '\EFI\Linux\me4p.rnd'
+      touch "$out"
+    '';
   rar8x =
     assert amd.config.networking.hostName == "rar8x";
     assert !amd.config.boot.loader.systemd-boot.enable;

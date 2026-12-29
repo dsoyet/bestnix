@@ -17,11 +17,12 @@ tasks:
       - nix build --offline --no-link --rebuild -L .#checks.x86_64-linux.offline
 
   build:
-    desc: Build both headless host closures and the rar8x UKI without activating them
+    desc: Build both headless host closures and both UKIs without activating them
     cmds:
       - >-
         nix build --no-update-lock-file --no-link --print-out-paths
-        .#nixosConfigurations.intel-13500h.config.system.build.toplevel
+        .#nixosConfigurations.me4p.config.system.build.toplevel
+        .#nixosConfigurations.me4p.config.system.build.uki
         .#nixosConfigurations.rar8x.config.system.build.toplevel
         .#nixosConfigurations.rar8x.config.system.build.uki
 
@@ -29,6 +30,18 @@ tasks:
     desc: Build the offline Windows base on CS64
     cmds:
       - pwsh -NoProfile -File windows/build.ps1
+
+  me4p:
+    desc: Verify the Intel SR-IOV host, driver, UKI and offline VM contracts
+    cmds:
+      - >-
+        nix build --no-update-lock-file --no-link --print-out-paths -L
+        .#checks.x86_64-linux.lint
+        .#checks.x86_64-linux.offline
+        .#checks.x86_64-linux.driver
+        .#checks.x86_64-linux.me4p
+        .#nixosConfigurations.me4p.config.system.build.toplevel
+        .#nixosConfigurations.me4p.config.system.build.uki
 
   rar8x:
     desc: Verify the dual-GPU host, UKI and offline VM contracts

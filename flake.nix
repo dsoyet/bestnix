@@ -30,10 +30,10 @@
       checks.x86_64-linux = import ./tests/checks.nix self.nixosConfigurations;
       formatter.x86_64-linux = nixpkgs.legacyPackages.x86_64-linux.nixfmt;
       nixosConfigurations = {
-        intel-13500h = nixpkgs.lib.nixosSystem {
+        me4p = nixpkgs.lib.nixosSystem {
           modules = [
             i915.nixosModules.default
-            ./hosts/intel-13500h.nix
+            ./hosts/me4p.nix
           ];
         };
 

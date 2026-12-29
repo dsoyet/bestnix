@@ -13,8 +13,8 @@
       vcpus = 4;
       disk.sizeGiB = 100;
       tpm = true;
-      installISO = "/srv/iso/windows11.iso";
-      virtioISO = "/srv/iso/virtio-win.iso";
+      installISO = "/var/lib/qemu/iso/windows11.iso";
+      virtioISO = "/var/lib/qemu/iso/virtio-win.iso";
       vncDisplay = 1;
       vfIndex = 0;
       network.forwards = [
@@ -30,8 +30,8 @@
       enable = true;
       memoryMiB = 8192;
       vcpus = 4;
-      installISO = "/srv/iso/server2025.iso";
-      virtioISO = "/srv/iso/virtio-win.iso";
+      installISO = "/var/lib/qemu/iso/server2025.iso";
+      virtioISO = "/var/lib/qemu/iso/virtio-win.iso";
       vncDisplay = 2;
       vfIndex = 1;
       network.forwards = [
@@ -45,8 +45,8 @@
     # Experimental Server Core on an isolated bridge.
     core = {
       enable = true;
-      installISO = "/srv/iso/server2025.iso";
-      virtioISO = "/srv/iso/virtio-win.iso";
+      installISO = "/var/lib/qemu/iso/server2025.iso";
+      virtioISO = "/var/lib/qemu/iso/virtio-win.iso";
       vncDisplay = 3;
       vfIndex = 2;
       network.bridge = "brlab";

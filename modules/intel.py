@@ -50,14 +50,11 @@ def configure(pci, address, count, indices, timeout=30):
         current = driver(vf)
         if current not in (None, "vfio-pci"):
             raise RuntimeError(f"{vf.name}: already in use by {current}")
-        if index in indices:
-            group = (vf / "iommu_group").resolve(strict=True)
-            if {p.name for p in (group / "devices").iterdir()} != {vf.name}:
-                raise RuntimeError(
-                    f"{vf.name}: IOMMU group {group.name} is not isolated"
-                )
-            if current is None:
-                pending.append(vf)
+        group = (vf / "iommu_group").resolve(strict=True)
+        if {p.name for p in (group / "devices").iterdir()} != {vf.name}:
+            raise RuntimeError(f"{vf.name}: IOMMU group {group.name} is not isolated")
+        if index in indices and current is None:
+            pending.append(vf)
 
     for vf in pending:
         (vf / "driver_override").write_text("vfio-pci")

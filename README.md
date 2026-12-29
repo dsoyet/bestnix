@@ -4,10 +4,10 @@
 
 | Flake 配置 | 预期设备分配 | 站点入口 |
 | --- | --- | --- |
-| `intel-13500h` | Linux 6.18 + [i915 SR-IOV 2026.11.26](https://github.com/strongtz/i915-sriov-dkms/tree/2026.11.26)，宿主机保留 PF，客体按索引取得 VF | [intel-site.nix](hosts/intel-site.nix) |
+| `me4p` | Linux 6.18 + [i915 SR-IOV 2026.11.26](https://github.com/strongtz/i915-sriov-dkms/tree/2026.11.26)，宿主机保留 PF，客体按索引取得 VF | [me4p-site.nix](hosts/me4p-site.nix) |
 | `rar8x` | 无宿主机显示，RTX 4060 Laptop 和音频交给 `win-rtx`，Radeon 610M 交给 `win-amd` | [amd-site.nix](hosts/amd-site.nix) |
 
-**仅 Intel 保留占位配置**，安装前须替换 `UNCONFIGURED` 并配置网口、公钥和 PF。按[安装、硬件探测与验收指南](docs/install.md)准备站点配置。
+[me4p](docs/me4p.md) 使用 enp2s0、专属 PARTUUID 和直启 UKI，实测创建 7 个 VF，并向两个空白实例同时分配独立 VF，未配置常驻客体。两台设备的安装前检查见[安装与验收指南](docs/install.md)。
 
 [rar8x](hosts/rar8x.nix) 使用专属 PARTUUID、运维公钥和直启 UKI，仅适用于该设备。两台客体均手动启动，数据目录为 `/var/lib/qemu/`。双卡并发渲染已通过，**610M 在同一次宿主机启动中无法可靠复用**。重启客体前先读[镜像、实测与恢复说明](docs/rar8x.md)和[兼容性约束](docs/gpu-compat.md)。
 
@@ -18,8 +18,10 @@
 | Task | 等价 Nix 命令 |
 | --- | --- |
 | `task test` | `nix flake check --no-update-lock-file -L` |
-| `task build` | `nix build --no-update-lock-file --no-link --print-out-paths .#nixosConfigurations.intel-13500h.config.system.build.toplevel .#nixosConfigurations.rar8x.config.system.build.toplevel .#nixosConfigurations.rar8x.config.system.build.uki` |
+| `task build` | `nix build --no-update-lock-file --no-link --print-out-paths .#nixosConfigurations.me4p.config.system.build.toplevel .#nixosConfigurations.me4p.config.system.build.uki .#nixosConfigurations.rar8x.config.system.build.toplevel .#nixosConfigurations.rar8x.config.system.build.uki` |
 | `task offline` | `nix build --offline --no-link --rebuild -L .#checks.x86_64-linux.offline` |
+
+`task me4p` 构建驱动、系统闭包和 UKI，检查模块加载路径、内核参数和 init。与 `task rar8x` 一样，包含 Nixfmt、Statix 和离线测试。
 
 `task fmt` 格式化新增的 Nix 配置和 Flake。修改或新建文件后将所需文件加入 Git 索引，确保 Flake 能看到它们。
 
@@ -40,7 +42,7 @@ virtualisation.qemuVMs.linux01 = {
   sockets = 1;
   threads = 2;
   disk = { format = "qcow2"; sizeGiB = 40; };
-  installISO = "/srv/iso/linux.iso";
+  installISO = "/var/lib/qemu/iso/linux.iso";
   vncDisplay = 5;
   network.forwards = [ { hostPort = 10022; guestPort = 22; } ];
 };

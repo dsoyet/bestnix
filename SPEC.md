@@ -4,7 +4,12 @@ Keep the existing aliyun and ovh systems independent of two headless x86_64
 NixOS hosts managed over SSH. Local site modules supply storage, access keys,
 network links and PCI inventory. Keep offline validation independent of deployment.
 
-- intel-13500h uses Linux 6.18 and the strongtz 2026.11.26 i915 module.
+- me4p (AZW ME Pro, Windows CS34) uses Linux 6.18 and strongtz 2026.11.26.
+  Use ext4 p5 and the existing FAT32 ESP by PARTUUID, enp2s0 IPv4 DHCP
+  with MAC client ID, key-only SSH, Intel microcode, TRIM and /var/lib/qemu.
+  Follow the rar8x UKI, recovery, BootNext and preservation rules below.
+  Provision seven isolated VFs, bind only assigned indices via driver_override.
+  No permanent guests, autostart or external bridge during host acceptance.
   Keep the PF on i915, create 1–7 VFs without autoprobe and resolve indices
   through sysfs. Never destroy live VFs. Optional XeLP CCS compatibility.
 - rar8x (Lenovo 82WM, Windows CS65) runs without host graphics or framebuffer.

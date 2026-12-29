@@ -5,6 +5,8 @@
   ...
 }:
 let
+  stub =
+    config.system.build.ukiStub or "${config.systemd.package}/lib/systemd/boot/efi/linuxx64.efi.stub";
   # The native UKI references the toplevel, which itself contains this hook.
   # Read the target generation at activation to avoid a dependency cycle.
   installer = pkgs.writeShellApplication {
@@ -42,14 +44,14 @@ let
       fi
       ${pkgs.systemdUkify}/lib/systemd/ukify build \
         --linux="$system/kernel" --initrd="$system/initrd" \
-        --stub="$system/systemd/lib/systemd/boot/efi/linuxx64.efi.stub" \
+        --stub="${stub}" \
         --os-release="@$system/etc/os-release" \
         --uname=${config.boot.kernelPackages.kernel.modDirVersion} \
         --cmdline="init=$system/init $(cat "$system/kernel-params")" \
         --output="$tmp/new.efi"
       test "$(generation "$tmp/new.efi")" = "$system"
       if test -f nixos.efi; then
-        ln -sfnT "$old" /nix/var/nix/gcroots/rar8x-previous
+        ln -sfnT "$old" /nix/var/nix/gcroots/${config.networking.hostName}-previous
         cp nixos.efi .previous.tmp
         mv -f .previous.tmp nixos-previous.efi
         sync -f .
@@ -63,6 +65,7 @@ let
 in
 {
   boot.uki = {
+    settings.UKI.Stub = toString stub;
     name = "nixos";
     version = null;
   };

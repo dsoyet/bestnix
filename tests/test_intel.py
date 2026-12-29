@@ -83,6 +83,15 @@ class IntelSriov(unittest.TestCase):
             self.run_service()
         self.assertFalse((self.pf / "driver_override").exists())
 
+    def test_unassigned_group_checked_before_binding(self):
+        self.num.write_text("2")
+        assigned = self.add_vf(0, "slot-a")
+        unused = self.add_vf(1, "slot-z")
+        (unused / "iommu_group/devices/peer").touch()
+        with self.assertRaisesRegex(RuntimeError, "IOMMU group"):
+            configure(self.pci, self.pf.name, 2, [0])
+        self.assertFalse((assigned / "driver_override").exists())
+
     def test_shared_group_and_failed_probe(self):
         self.num.write_text("2")
         self.add_vf(0, "slot-a")
