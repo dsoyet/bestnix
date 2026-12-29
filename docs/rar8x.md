@@ -6,6 +6,16 @@
 IOMMU 页错误。**不要在同一次宿主机启动中复用 610M。** RTX 的物理输出
 仍待接外屏核实。详见文末的并发与复位记录。
 
+## 默认启动与恢复
+
+2026-12-30 修复前 Boot0000 已指向 SanDisk，EFI 变量中没有 NixOS。
+旧记录中的 NixOS 未加入 BootOrder，无法靠默认顺序启动，条目丢失原因未确定。
+按[持久注册流程](install.md#rar8x-持久注册与修复)修复后，无 BootNext 重启实测
+BootCurrent 为 0001，BootOrder 为 `0001,0002,2001,2002,2003`。
+每次重启前用 `efibootmgr -v` 核实首项为激活的 NixOS，指向本机 ESP
+的 `\EFI\Linux\nixos.efi`，且无 BootNext 覆盖。若不符，停止并核对。
+历史备份中的编号不再适用于重启命令。
+
 ## 恢复 610M 加速
 
 发现 `IO_PAGE_FAULT` 时立即停止测试，保存宿主机内核日志并正常关机。
@@ -20,13 +30,10 @@ for g in win-rtx win-amd; do
   test "$(systemctl show qemu-vm-$g -p ActiveState --value)" = inactive
 done
 cmp /root/rar8x-m0/nixos.efi /boot/EFI/Linux/nixos-previous.efi
-efibootmgr -v | diff /root/rar8x-m0/efi.txt -
-efibootmgr --bootnext 0000
-efibootmgr | grep -x 'BootNext: 0000'
-efibootmgr | grep -x 'BootOrder: 0002,2001,2002,2003'
-systemctl reboot
+efibootmgr -v
 ```
 
+按上节核对后执行 `systemctl reboot`。
 恢复 SSH 后先核对 `vm-doctor`，再执行 `vm start win-amd` 和
 `vm start win-rtx`，重新做两台的硬件回读。禁止强制复位 08 总线。
 SSH 若未恢复，停止自动重试，转入下面的恢复流程。
@@ -36,7 +43,7 @@ SSH 若未恢复，停止自动重试，转入下面的恢复流程。
 12 月 29 日的基线为 `5ac0166`，系统代 1。原机只有一个 UKI。
 `/root/rar8x-m0/` 保存原配置、启动项、EFI 清单、UKI 和系统路径。
 `/nix/var/nix/gcroots/rar8x-single` 独立保留旧闭包。双卡测试期间
-不要再轮换 UKI。启动项 0000 指向当前 UKI，不能用它直接启动 previous。
+不要再轮换 UKI。NixOS 项指向当前 UKI，不能用它直接启动 previous。
 
 - SSH 不可用时停止远程重试，在固件文件选择器打开
   `\EFI\Linux\nixos-previous.efi`。若固件无文件选择器，从 UEFI Linux
@@ -53,17 +60,14 @@ cp nixos-previous.efi .restore.tmp
 sync -f .
 mv -f .restore.tmp nixos.efi
 sync -f .
-efibootmgr --bootnext 0000
-efibootmgr | grep -x 'BootNext: 0000'
-efibootmgr | grep -x 'BootOrder: 0002,2001,2002,2003'
-reboot
+efibootmgr -v
 ```
 
+核对默认项后执行 `systemctl reboot`。
 确认 `readlink -f /run/booted-system` 与 `cat /root/rar8x-m0/generation`
 一致后，以 root 执行 `nix-env -p /nix/var/nix/profiles/system --switch-generation 1`，
 将 `/root/rar8x-m0/nixos/.` 复制回 `/etc/nixos/`。若仅从文件选择器引导，
-还须按上述方法恢复默认的 NixOS 文件。保持 BootOrder
-`0002,2001,2002,2003`，每次计划重启进入 Linux 都须单独设置 BootNext。
+还须按上述方法恢复默认的 NixOS 文件。回退不改变 BootOrder。
 
 ## 基础镜像与部署
 
@@ -80,7 +84,7 @@ viostor 和 NetKVM，BCDBoot 显式指定虚拟 ESP，卸载后由 qemu-img 转�
 重建会产生新的分区标识，须使用新产物的实际哈希。
 
 首次配置前务必按下方 610M 固件步骤准备本机 ROM。安装到 `/var/lib/qemu/images/rar8x-610m-gop.rom`，属主 root，模式 0444。配置时，在已核实的 rar8x 上运行 `task rar8x`，按[更新流程](install.md)
-部署系统、核对恢复镜像、设置 BootNext 并重启。确认 `vm list` 中两台均
+部署系统、核对恢复镜像和默认启动项并重启。确认 `vm list` 中两台均
 处于 inactive 后，在 CS64 执行以下步骤。仅适用于全新目录，若已有同名
 文件应停止并核对现有部署。
 

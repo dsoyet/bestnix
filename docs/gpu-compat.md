@@ -47,7 +47,7 @@ the same PCI ID. See [me4p](me4p.md) for the other guests and reset evidence.
 ## rar8x
 
 Keep wired SSH and the [single-GPU recovery UKI](rar8x.md) and closure available. Confirm
-BootNext before each managed host reboot. The [site configuration](../hosts/amd-site.nix)
+NixOS is first in BootOrder and check for BootNext overrides before rebooting. The [site configuration](../hosts/amd-site.nix)
 leaves both guests stopped. VNC shows the emulated display and has no password.
 Use SSH tunnels to these host loopback ports.
 

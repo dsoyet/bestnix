@@ -7,7 +7,8 @@ network links and PCI inventory. Keep offline validation independent of deployme
 - me4p (AZW ME Pro, Windows CS34) uses Linux 6.18 and strongtz 2026.11.26.
   Use ext4 p5 and the existing FAT32 ESP by PARTUUID, enp2s0 IPv4 DHCP
   with MAC client ID, key-only SSH, Intel microcode, TRIM and /var/lib/qemu.
-  Follow the rar8x UKI, recovery, BootNext and preservation rules below.
+  Follow the rar8x UKI, recovery and preservation rules below, except that
+  me4p keeps its BootOrder and uses BootNext for managed reboots.
   Provision seven isolated VFs, bind only assigned indices via driver_override.
   Preserve generation 2 UKI and closure separately. Declare win-vf0..6
   (ME4P-VF0..6), one VF per index, four vCPUs, 8192 MiB each (6144 if
@@ -29,7 +30,10 @@ network links and PCI inventory. Keep offline validation independent of deployme
   No guest autostart or external bridge. Boot an unsigned generation-specific
   UKI directly via NixOS at EFI/Linux/nixos.efi. Keep the previous image and
   closure on boot updates. Preserve GPT, existing EFI files, Windows, firmware
-  security settings and BootOrder. Use BootNext before every managed reboot.
+  security settings and the relative order of other boot entries. At initial
+  registration or repair, reuse or create one active NixOS entry and put it
+  first in persistent BootOrder with operator approval. Reserve BootNext for
+  one-shot overrides. UKI updates leave firmware entries and order alone.
   Bind the RTX 4060 Laptop and audio to win-rtx and Radeon 610M to win-amd
   in the initrd by BDF and vendor/device. Never reset a shared bus.
   Require isolated groups and exclusive ownership. No unsafe

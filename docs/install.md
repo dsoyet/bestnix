@@ -59,12 +59,31 @@ mkdir -p /mnt/boot/EFI/Linux
 test ! -e /mnt/boot/EFI/Linux/nixos.efi
 cp "$uki/nixos.efi" /mnt/boot/EFI/Linux/
 sync
+```
+
+#### rar8x 持久注册与修复
+
+修复时跳过安装和复制步骤。先保存 `efibootmgr -v`、efivarfs 中实际的 BootXXXX 和 ESP 文件校验值，核对当前 UKI、init 和闭包。检查 BootNext 是否有待执行的覆盖项。以下操作须先获准将 NixOS 设为默认。不要依赖历史编号。
+
+- 已有唯一正确项时复用。核实 GPT 分区 GUID、分区号和 `\EFI\Linux\nixos.efi`，将实际四位编号赋给 `entry`。若未激活，执行 `efibootmgr -b "$entry" -a`。若不在首位，用 `efibootmgr --bootorder "$order"`，其中 `order` 为该编号加上原顺序中除该编号外的全部编号，以逗号分隔。
+- 同名异路径、重复项或其他标签指向同一文件时停止核对。仅在确认缺失时执行下方命令。`--create` 默认插到首位，`--create-only` 会漏掉 BootOrder。
+
+```sh
+set -eu
 esp=$(readlink -e /dev/disk/by-partuuid/7f79629f-ec2c-46ab-a46a-8ffddafc4f56)
-efibootmgr --create-only --disk "/dev/$(lsblk -ndo PKNAME "$esp")" --part 1 --label NixOS --loader '\EFI\Linux\nixos.efi'
+test "$esp" -ef "$(findmnt -nro SOURCE -M /mnt/boot)"
+test -s /mnt/boot/EFI/Linux/nixos.efi
+before=$(efibootmgr -v)
+if printf '%s\n' "$before" | grep -i nixos; then exit 1; fi
+efibootmgr --create --disk "/dev/$(lsblk -ndo PKNAME "$esp")" --part "$(lsblk -ndo PARTN "$esp")" --label NixOS --loader '\EFI\Linux\nixos.efi'
 efibootmgr -v
 ```
 
-核对 BootOrder、Windows Boot Manager 和原 EFI 文件校验值。将新条目的四位十六进制编号赋给 `entry`，用 `efibootmgr --bootnext "$entry"` 安排单次启动。首次启动后检查 `/proc/cmdline` 中的 init 与 `readlink -f /run/current-system`、公钥登录及 `journalctl -b -u vfio-early-win-rtx -u vfio-early-win-amd`。BootNext 用后即失效，后续启动需重新指定或通过固件选择文件。
+复核唯一 NixOS 项带星号且排第一，Windows Boot Manager 和其他原项顺序不变。在无 BootNext 时重启，复核 BootCurrent、BootOrder、设备路径、原 EFI 文件校验值、`/proc/cmdline` 中的 init 与 `readlink -f /run/current-system`、公钥登录及 `journalctl -b -u vfio-early-win-rtx -u vfio-early-win-amd`。仅需单次覆盖时才用 `efibootmgr --bootnext "$entry"`，它不修改持久顺序。
+
+#### rar8x 更新与回退
+
+更新钩子不注册启动项，也不写 BootOrder 或 BootNext。当前项始终指向当前文件。
 
 更新时在本机仓库执行 `nixos-rebuild boot --flake .#rar8x`。[安装钩子](../hosts/uki.nix) 用 ukify 和目标代的 EFI Stub、内核、initrd、内核参数及 init 路径生成镜像，替换前将旧镜像存为 `EFI/Linux/nixos-previous.efi`，通过 GC root 保留对应闭包。首次安装没有上一版。回退时从固件选择该文件，或通过安装介质为该文件创建一次性启动项。启动后再将系统配置切回对应代。
 
@@ -101,7 +120,7 @@ efibootmgr -v
 - [AMD 示例](../examples/amd.nix) 的 GPU 和音频均设 `early = true;`，在 initrd 处理。若组内还有其他功能，逐一核实并将能安全交出的完整组分给同一 VM。普通 `early = false;` 适用于已经由 vfio-pci 绑定或无驱动的设备。服务不会强行卸载在用驱动。可按设备加入 `resetMethod` 和 `properties`，仅使用硬件 `reset_method` 列出的方式与 `qemu-system-x86_64 -device vfio-pci,help` 支持的参数。保持默认值直到确有真机证据。
 - 用户网络转发只监听回环地址，默认 TCP，也可设 `protocol = "udp";`。Intel 示例的 core 使用 networkd 建立的隔离桥 `brlab`，不带物理端口、DHCP 或默认路由。用 `networkctl status brlab` 和 `ip link show master brlab` 核对 TAP。接入已有网桥时指定 `network.bridge`，移除 `network.forwards`。二层互通还需同网段地址和对端。MAC 默认稳定，跨宿主机同一二层网络应显式设置全网唯一的 `network.mac`。
 
-在本机维护窗口运行 `nixos-rebuild boot --flake ".#$host"`，正常关闭客体，两台主机均须设置并核对 BootNext 后再重启宿主机。内核、驱动、initrd 绑定、PF 或 VF 数量变化均应这样处理。服务不会销毁已有 VF。检查 `vm-doctor`、`journalctl -b -u intel-sriov` 或 `journalctl -b -u vfio-early-win11`。Intel oneshot 成功后可以处于 inactive，结合退出码、绑定状态和日志判断。两台主机均按上文的 UKI 回退步骤操作。
+在本机维护窗口运行 `nixos-rebuild boot --flake ".#$host"`，正常关闭客体。rar8x 核对默认项及有无 BootNext 覆盖，me4p 设置并核对 BootNext，再重启宿主机。内核、驱动、initrd 绑定、PF 或 VF 数量变化均应这样处理。服务不会销毁已有 VF。检查 `vm-doctor`、`journalctl -b -u intel-sriov` 或 `journalctl -b -u vfio-early-win11`。Intel oneshot 成功后可以处于 inactive，结合退出码、绑定状态和日志判断。两台主机均按上文的 UKI 回退步骤操作。
 
 ## 4. 安装客体和驱动
 
