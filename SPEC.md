@@ -7,7 +7,14 @@ network links and PCI inventory. No deployment or disk changes during validation
 - intel-13500h uses Linux 6.18 and the strongtz 2026.11.26 i915 module.
   Keep the PF on i915, create 1–7 VFs without autoprobe and resolve indices
   through sysfs. Never destroy live VFs. Optional XeLP CCS compatibility.
-- amd-7945hx retains Radeon graphics. Assign explicitly identified PCI functions
+- rar8x (Lenovo 82WM, Windows CS65) retains Radeon graphics. Use the existing
+  p5 as ext4 and the shared FAT32 ESP by PARTUUID, wired enp7s0 DHCP,
+  key-only SSH, AMD microcode, periodic TRIM and /var/lib/qemu for VM data.
+  No guest autostart or external bridge. Boot an unsigned generation-specific
+  UKI directly via NixOS at EFI/Linux/nixos.efi. Keep the previous image and
+  closure on boot updates. Preserve GPT, existing EFI files, Windows, firmware
+  security settings and BootOrder. Use BootNext for the first boot.
+  Assign explicitly identified PCI functions
   (initially RTX 4060 Laptop and audio) by BDF and vendor/device, optionally
   early in boot. Require isolated groups and exclusive ownership. No unsafe
   overrides. ROMs, reset methods and device properties are opt-in.

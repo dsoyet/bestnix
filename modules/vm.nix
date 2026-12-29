@@ -10,6 +10,7 @@ let
   inherit (lib) mkOption types;
   opt = type: default: mkOption { inherit type default; };
   path = types.strMatching "/[^,[:cntrl:]]+";
+  stateDir = config.virtualisation.qemuStateDirectory;
   vm = types.submodule (
     { name, config, ... }: {
       options = {
@@ -25,7 +26,7 @@ let
             "raw"
           ]) "qcow2";
           sizeGiB = opt types.ints.positive 64;
-          path = opt path "/var/lib/qemu-vms/${name}/system.${config.disk.format}";
+          path = opt path "/var/lib/${stateDir}/${name}/system.${config.disk.format}";
         };
         installISO = opt (types.nullOr path) null;
         virtioISO = opt (types.nullOr path) null;
@@ -56,6 +57,7 @@ let
   usbPort = d: "${toString d.bus}-${d.port}";
   inventory = pkgs.writeText "qemu-vms.json" (
     builtins.toJSON {
+      stateRoot = "/var/lib/${stateDir}";
       firmware = pkgs.OVMFFull.firmware;
       variables = pkgs.OVMFFull.variables;
       vms = lib.mapAttrs (_: g: {
@@ -109,7 +111,7 @@ let
         User = "qemu-${name}";
         Group = "qemu-${name}";
         SupplementaryGroups = [ "kvm" ];
-        StateDirectory = "qemu-vms/${name}";
+        StateDirectory = "${stateDir}/${name}";
         RuntimeDirectory = "qemu-vms/${name}";
         StateDirectoryMode = "0700";
         RuntimeDirectoryMode = "0700";
@@ -127,6 +129,11 @@ let
     };
 in
 {
+  options.virtualisation.qemuStateDirectory = mkOption {
+    type = types.strMatching "[a-z][a-z0-9_-]*";
+    default = "qemu-vms";
+    description = "Directory under /var/lib for guest state and default disks.";
+  };
   options.virtualisation.qemuVMs = mkOption {
     type = types.attrsOf vm;
     default = { };
@@ -173,7 +180,7 @@ in
     ) guests;
     users.groups = lib.mapAttrs' (name: _: lib.nameValuePair "qemu-${name}" { }) guests;
     systemd.tmpfiles.rules = lib.mapAttrsToList (
-      name: _: "d /var/lib/qemu-vms/${name} 0700 qemu-${name} qemu-${name} -"
+      name: _: "d /var/lib/${stateDir}/${name} 0700 qemu-${name} qemu-${name} -"
     ) guests;
     systemd.services = lib.mapAttrs' service guests;
     services.udev.extraRules = lib.concatStringsSep "\n" (

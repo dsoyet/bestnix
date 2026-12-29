@@ -37,8 +37,8 @@
           ];
         };
 
-        amd-7945hx = nixpkgs.lib.nixosSystem {
-          modules = [ ./hosts/amd-7945hx.nix ];
+        rar8x = nixpkgs.lib.nixosSystem {
+          modules = [ ./hosts/rar8x.nix ];
         };
 
         ovh = nixpkgs.lib.nixosSystem {

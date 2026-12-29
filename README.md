@@ -5,9 +5,9 @@
 | Flake 配置 | 预期设备分配 | 站点入口 |
 | --- | --- | --- |
 | `intel-13500h` | Linux 6.18 + [i915 SR-IOV 2026.11.26](https://github.com/strongtz/i915-sriov-dkms/tree/2026.11.26)，宿主机保留 PF，客体按索引取得 VF | [intel-site.nix](hosts/intel-site.nix) |
-| `amd-7945hx` | 宿主机保留 Radeon 610M，按实测 BDF 与 ID 将 RTX 4060 Laptop 和音频功能分给同一客体 | [amd-site.nix](hosts/amd-site.nix) |
+| `rar8x` | 宿主机保留 Radeon 610M，按实测 BDF 与 ID 将 RTX 4060 Laptop 和音频功能分给同一客体 | [amd-site.nix](hosts/amd-site.nix) |
 
-**仓库默认配置只供构建。** 根设备为 `UNCONFIGURED`，未选择物理网口、管理公钥、PF 或直通设备，未启用任何客体。按[安装、硬件探测与验收指南](docs/install.md)准备站点配置。真机验证前不保证固件、分组、GPU 复位或显示输出可用。
+**仅 Intel 保留占位配置**，安装前须替换 `UNCONFIGURED` 并配置网口、公钥和 PF。[rar8x](hosts/rar8x.nix) 使用专属 PARTUUID、运维公钥和直启 UKI，仅适用于该设备。预留的 `gpu` 单元不自动启动，数据目录为 `/var/lib/qemu/gpu`。按[安装、硬件探测与验收指南](docs/install.md)准备站点配置。真机验证前不保证固件、分组、GPU 复位或显示输出可用。
 
 ## 开发与验证
 
@@ -16,7 +16,7 @@
 | Task | 等价 Nix 命令 |
 | --- | --- |
 | `task test` | `nix flake check --no-update-lock-file -L` |
-| `task build` | `nix build --no-update-lock-file --no-link --print-out-paths .#nixosConfigurations.intel-13500h.config.system.build.toplevel .#nixosConfigurations.amd-7945hx.config.system.build.toplevel` |
+| `task build` | `nix build --no-update-lock-file --no-link --print-out-paths .#nixosConfigurations.intel-13500h.config.system.build.toplevel .#nixosConfigurations.rar8x.config.system.build.toplevel .#nixosConfigurations.rar8x.config.system.build.uki` |
 | `task offline` | `nix build --offline --no-link --rebuild -L .#checks.x86_64-linux.offline` |
 
 `task fmt` 格式化新增的 Nix 配置和 Flake。修改或新建文件后将所需文件加入 Git 索引，确保 Flake 能看到它们。

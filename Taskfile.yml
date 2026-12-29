@@ -17,9 +17,10 @@ tasks:
       - nix build --offline --no-link --rebuild -L .#checks.x86_64-linux.offline
 
   build:
-    desc: Build the two headless host closures without activating them
+    desc: Build both headless host closures and the rar8x UKI without activating them
     cmds:
       - >-
         nix build --no-update-lock-file --no-link --print-out-paths
         .#nixosConfigurations.intel-13500h.config.system.build.toplevel
-        .#nixosConfigurations.amd-7945hx.config.system.build.toplevel
+        .#nixosConfigurations.rar8x.config.system.build.toplevel
+        .#nixosConfigurations.rar8x.config.system.build.uki

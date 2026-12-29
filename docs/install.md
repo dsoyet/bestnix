@@ -1,6 +1,6 @@
 # GPU 宿主机安装与真机验收
 
-仓库中的两套系统供离线构建。根设备占位值 `UNCONFIGURED`、空站点模块、无管理地址及 SSH 公钥的系统不能直接安装。以下步骤供未来获准安装时在目标机本地执行。保留控制台、备份及可启动的旧系统，首次操作关闭所有客体自启动。
+Intel 仍需填写站点信息。rar8x 已有实机清单，Windows 名称 CS65 保持不变。安装前备份 GPT、EFI 文件和启动项，保留控制台和可启动的旧系统。
 
 ## 1. 记录硬件
 
@@ -40,7 +40,37 @@ ls -l "$dev"/virtfn* "$dev"/reset 2>/dev/null
 
 ## 2. 生成站点配置并安装基础系统
 
-按 [NixOS 手动安装指南](https://nixos.org/manual/nixos/stable/#sec-installation-manual) 准备已核实的文件系统。以下假设目标根目录挂在 `/mnt`，systemd-boot 使用的 ESP 挂在 `/mnt/boot`，已在目标机取得仓库工作副本。不要导入云主机或其 disko 配置。以 Intel 为例，AMD 将 `site` 换成 `amd`，`host` 换成 `amd-7945hx`。
+### rar8x
+
+只在 Lenovo 82WM 上使用。按 [rar8x.nix](../hosts/rar8x.nix) 核对 PARTUUID 和公钥，预先构建并验证闭包与 UKI。只有首次清空已授权的空 p5 时才使用 ext4 标签 nixos、参数 `-i 8192`。NVMe 编号可能在重启后交换，必须按 PARTUUID 定位。不要重新分区或格式化 ESP。将 ext4 根和已有 FAT32 ESP 分别挂到 `/mnt`、`/mnt/boot` 后，在安装介质的仓库根目录执行。以下命令仅用于尚无 Linux UKI 的首次安装。
+
+```sh
+set -eu
+host=rar8x
+export NIX_CONFIG='experimental-features = nix-command flakes'
+base=.#nixosConfigurations.rar8x.config.system.build
+system=$(nix build --no-update-lock-file --no-link --print-out-paths "$base.toplevel")
+uki=$(nix build --no-update-lock-file --no-link --print-out-paths "$base.uki")
+findmnt -M /mnt
+findmnt -M /mnt/boot
+nixos-install --root /mnt --flake .#rar8x --no-bootloader --no-root-passwd --no-channel-copy
+test "$(readlink -f /mnt/nix/var/nix/profiles/system)" = "$system"
+mkdir -p /mnt/boot/EFI/Linux
+test ! -e /mnt/boot/EFI/Linux/nixos.efi
+cp "$uki/nixos.efi" /mnt/boot/EFI/Linux/
+sync
+esp=$(readlink -e /dev/disk/by-partuuid/7f79629f-ec2c-46ab-a46a-8ffddafc4f56)
+efibootmgr --create-only --disk "/dev/$(lsblk -ndo PKNAME "$esp")" --part 1 --label NixOS --loader '\EFI\Linux\nixos.efi'
+efibootmgr -v
+```
+
+核对 BootOrder、Windows Boot Manager 和原 EFI 文件校验值。将新条目的四位十六进制编号赋给 `entry`，用 `efibootmgr --bootnext "$entry"` 安排单次启动。首次启动后检查 `/proc/cmdline` 中的 init 与 `readlink -f /run/current-system`、公钥登录及 `journalctl -b -u vfio-early-gpu`。BootNext 用后即失效，后续启动需重新指定或通过固件选择文件。
+
+更新时在本机仓库执行 `nixos-rebuild boot --flake .#rar8x`。[安装钩子](../hosts/uki.nix) 用 ukify 和目标代的 EFI Stub、内核、initrd、内核参数及 init 路径生成镜像，替换前将旧镜像存为 `EFI/Linux/nixos-previous.efi`，通过 GC root 保留对应闭包。首次安装没有上一版。回退时从固件选择该文件，或通过安装介质为该文件创建一次性启动项。启动后再将系统配置切回对应代。
+
+### Intel
+
+按 [NixOS 手动安装指南](https://nixos.org/manual/nixos/stable/#sec-installation-manual) 准备已核实的文件系统。以下假设目标根目录挂在 `/mnt`，systemd-boot 使用的 ESP 挂在 `/mnt/boot`，已在目标机取得仓库工作副本。不要导入云主机或其 disko 配置。
 
 ```sh
 site=intel
@@ -50,7 +80,7 @@ findmnt --mountpoint /mnt/boot
 nixos-generate-config --root /mnt --show-hardware-config > "hosts/${site}-hardware.nix"
 ```
 
-审阅生成的硬件文件。检查根和 ESP 的实际文件系统、控制器模块、交换分区及主机平台，去掉冲突的网络设置。替换 `hosts/intel-site.nix` 或 `hosts/amd-site.nix`。下例仅适合管理口使用 DHCP 的站点。替换尖括号内容和硬件文件名，在需要静态地址的站点显式设置地址、路由和 DNS。仅放入公钥，私钥、密码及恢复密钥均不得进入仓库或 Nix Store。
+审阅生成的硬件文件。检查根和 ESP 的实际文件系统、控制器模块、交换分区及主机平台，去掉冲突的网络设置。替换 `hosts/intel-site.nix`。下例仅适合管理口使用 DHCP 的站点。替换尖括号内容和硬件文件名，在需要静态地址的站点显式设置地址、路由和 DNS。仅放入公钥，私钥、密码及恢复密钥均不得进入仓库或 Nix Store。
 
 ```nix
 {
@@ -77,7 +107,7 @@ nix build --no-link ".#nixosConfigurations.$host.config.system.build.toplevel"
 
 ## 3. 配置直通和网络
 
-在新系统中进入保留站点配置的仓库，重新设置 `host`。在站点文件的 `imports` 中追加对应表达式。地址全部来自本机清单。不要将两套示例合并。
+在新系统中进入保留站点配置的仓库，重新设置 `host`。Intel 在站点文件的 `imports` 中追加对应表达式。rar8x 已用 `gpu` 预留两项功能，未来使用 AMD 示例时需替换该声明，避免重复分配。地址全部来自本机清单。不要将两套示例合并。
 
 ```nix
 (import ../examples/intel.nix { pf = "<intel-pf-bdf>"; })
@@ -94,7 +124,7 @@ nix build --no-link ".#nixosConfigurations.$host.config.system.build.toplevel"
 - [AMD 示例](../examples/amd.nix) 的 GPU 和音频均设 `early = true;`，在 initrd 处理。若组内还有其他功能，逐一核实并将能安全交出的完整组分给同一 VM。普通 `early = false;` 适用于已经由 vfio-pci 绑定或无驱动的设备。服务不会强行卸载在用驱动。可按设备加入 `resetMethod` 和 `properties`，仅使用硬件 `reset_method` 列出的方式与 `qemu-system-x86_64 -device vfio-pci,help` 支持的参数。保持默认值直到确有真机证据。
 - 用户网络转发只监听回环地址，默认 TCP，也可设 `protocol = "udp";`。Intel 示例的 core 使用 networkd 建立的隔离桥 `brlab`，不带物理端口、DHCP 或默认路由。用 `networkctl status brlab` 和 `ip link show master brlab` 核对 TAP。接入已有网桥时指定 `network.bridge`，移除 `network.forwards`。二层互通还需同网段地址和对端。MAC 默认稳定，跨宿主机同一二层网络应显式设置全网唯一的 `network.mac`。
 
-在本机维护窗口运行 `nixos-rebuild boot --flake ".#$host"`，正常关闭客体后重启宿主机。内核、驱动、initrd 绑定、PF 或 VF 数量变化均应这样处理。服务不会销毁已有 VF。检查 `vm-doctor`、`journalctl -b -u intel-sriov` 或 `journalctl -b -u vfio-early-win11`。Intel oneshot 成功后可以处于 inactive，结合退出码、绑定状态和日志判断。失败时从启动菜单选回上一代，保留原数据。
+在本机维护窗口运行 `nixos-rebuild boot --flake ".#$host"`，正常关闭客体后重启宿主机。内核、驱动、initrd 绑定、PF 或 VF 数量变化均应这样处理。服务不会销毁已有 VF。检查 `vm-doctor`、`journalctl -b -u intel-sriov` 或 `journalctl -b -u vfio-early-win11`。Intel oneshot 成功后可以处于 inactive，结合退出码、绑定状态和日志判断。Intel 可从启动菜单选回上一代。rar8x 按上文的 UKI 回退步骤操作。
 
 ## 4. 安装客体和驱动
 

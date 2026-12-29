@@ -1,7 +1,7 @@
 systems:
 let
   intel = systems.intel-13500h;
-  amd = systems.amd-7945hx;
+  amd = systems.rar8x;
   inherit (intel) pkgs;
   inherit (pkgs) lib;
   kernel = intel.config.boot.kernelPackages.kernel.modDirVersion;
@@ -78,6 +78,17 @@ in
     done
     touch "$out"
   '';
+  rar8x =
+    assert amd.config.networking.hostName == "rar8x";
+    assert !amd.config.boot.loader.systemd-boot.enable;
+    assert !amd.config.virtualisation.qemuVMs.gpu.autoStart;
+    assert amd.config.virtualisation.qemuVMs.gpu.disk.path == "/var/lib/qemu/gpu/system.qcow2";
+    assert amd.config.boot.initrd.systemd.services ? vfio-early-gpu;
+    pkgs.runCommand "verify-rar8x-uki" { nativeBuildInputs = [ pkgs.binutils-unwrapped ]; } ''
+      objcopy -O binary -j .cmdline ${amd.config.system.build.uki}/nixos.efi cmdline
+      grep -aF 'init=${amd.config.system.build.toplevel}/init ' cmdline
+      touch "$out"
+    '';
   examples =
     assert rejected "Duplicate writable VM disk";
     assert rejected "Duplicate PCI assignment";

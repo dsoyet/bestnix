@@ -11,7 +11,6 @@ import tempfile
 import time
 from pathlib import Path
 
-STATE = Path("/var/lib/qemu-vms")
 RUN = Path("/run/qemu-vms")
 
 
@@ -270,7 +269,7 @@ def main():
     g = guests[name]
     unit = f"qemu-vm-{name}.service"
     user = f"qemu-{name}"
-    state, runtime = STATE / name, RUN / name
+    state, runtime = Path(inventory["stateRoot"]) / name, RUN / name
     path = runtime / "qmp.sock"
     if action in ("start", "stop", "status"):
         os.execvp("systemctl", ["systemctl", action, unit])
