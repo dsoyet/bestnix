@@ -96,3 +96,22 @@ tasks:
         cl.exe /nologo /O2 /MT /EHsc /std:c++20 /W4 /WX
         /I"{{.VULKAN_SDK}}/Include" /Fodist/probe.obj /Fedist/probe.exe
         windows/probe.cpp dxgi.lib d3d11.lib d3d12.lib user32.lib
+
+  uki:build:
+    desc: Build the standalone VM UKI with an administrator public key
+    requires:
+      vars: [UKI_PUB]
+    env:
+      UKI_PUB: "{{.UKI_PUB}}"
+    cmds:
+      - bash experiments/uki/build.sh "$UKI_PUB"
+
+  uki:test:
+    desc: Build and verify the standalone UKI with a temporary VM key
+    cmds:
+      - |
+        set -eu
+        tmp=$(mktemp -d)
+        trap 'rm -f "$tmp/key" "$tmp/key.pub"; rmdir "$tmp"' EXIT
+        ssh-keygen -q -t ed25519 -N "" -f "$tmp/key"
+        bash experiments/uki/build.sh "$tmp/key.pub" "$tmp/key"

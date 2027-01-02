@@ -10,3 +10,9 @@
 - [ ] 在维护窗口从固件启动已保留的第 1 代 UKI，核对旧闭包、amdgpu DMCUB 日志和内屏恢复。
 - [ ] 在 rar8x 排查基线已有的 ACPI PB2 与跨 CPU TSC 偏差。
 - [ ] 采集两台 Guest 的 RDP 编码器事件，区分硬件渲染与硬件视频编码。
+
+## Standalone UKI (separate authorization required)
+
+- [ ] Verify target firmware UKI size limits, wired NIC firmware, storage drivers and early-boot memory headroom on hardware.
+- [ ] Test Windows shutdown, NTFS3 handoff, shared project permissions and QCOW2 read/write integrity on a disposable data volume.
+- [ ] Verify signed image selection and rollback with two generations, plus persistent SSH host identity independent of the data disk.

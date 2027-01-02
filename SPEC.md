@@ -55,3 +55,14 @@ network links and PCI inventory. Keep offline validation independent of deployme
   Validate binding, guest drivers, hardware rendering, display, reset and
   concurrent operation separately on hardware. Preserve the single-GPU
   recovery generation and UKI throughout dual-GPU testing.
+
+## Standalone UKI experiment (M1, VM only)
+
+Build an independent x86_64 NixOS EFI application with the complete Netboot
+ramdisk, volatile root and writable in-memory store. Boot directly from a
+FAT32 ESP in OVMF. Provide DHCP, key-only SSH administration as share, Bash,
+disk tools and kernel NTFS3. A volume labelled SHARE may back /home/share.
+Missing, blank or unmountable media must not prevent remote administration.
+Keep private keys outside source and image. Verify independent reboots and
+NTFS persistence, measure sizes, startup and memory. No host activation,
+physical disk changes or firmware updates. Defer the M1 application suite.

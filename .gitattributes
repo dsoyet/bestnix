@@ -3,3 +3,4 @@
 /modules/*.nix text eol=lf
 /examples/*.nix text eol=lf
 /tests/*.nix text eol=lf
+/experiments/uki/* text eol=lf
